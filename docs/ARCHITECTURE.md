@@ -67,11 +67,11 @@ All under `/WIDGETS/EdgeDeck/`. `main.lua` loads the others once with
 | `sensors.lua` | Resolves telemetry sensor IDs once with `getFieldInfo()` (re-resolved on link-up and every 10 s while missing), then reads by ID. One snapshot per 200 ms tick instead of name lookups per label. |
 | `link.lua` | ELRS `RFMD` → packet rate and receiver sensitivity, for ELRS 3.x and 4.x (RFMD ≥ 20 means 4.x 2.4 GHz). Signal margin = RSSI − sensitivity. |
 | `pack.lua` | LiHV-aware cell detection at connect, locked per pack (D11); 2 s voltage average; warning/critical state per model thresholds (D12). |
-| `session.lua` | Arm state (FM markers `*` `!` `?` = disarmed, `!FS!` = failsafe while armed; fallbacks to be settled), pack session start/end (D8, D16), per-pack min/max trackers, checkpoint on disarm. |
+| `session.lua` | Arm state (D21: FM markers `*` `!` `?` = disarmed, `!FS!` = failsafe while armed; then the per-model arm switch; then current > 1 A), pack session start/end (D8, D16), per-pack min/max trackers, checkpoint on disarm. |
 | `logstore.lua` | `flights.csv` append, checkpoint file, crash recovery at boot, newest-first reader that reads the file backwards in chunks. |
 | `alerts.lua` | Alert evaluation with hysteresis, repeat timing, mute and alert modes (D13), delivery through `playHaptic`/`playTone`/`playNumber`. |
 | `jobs.lua` | Cooperative jobs (log indexing, QR, recovery) that do bounded work per call, sized by `getUsage()` feedback. |
-| `ui/*.lua` | Screen shell (tabs, header with model, radio battery, clock) and the four screens FLY, PACK, LOG, GPS (D9). |
+| `ui/*.lua` | Screen shell (tabs, header with model, radio battery, clock) and the four screens FLY, BAT, LOG, GPS (D9, D24). |
 | `qrgen.lua` | Incremental QR generator from upstream (GPS screen). |
 
 ## The tick

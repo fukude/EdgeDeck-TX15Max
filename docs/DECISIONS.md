@@ -29,7 +29,7 @@ refer to it. Facts about the radio and firmware live in `TX15MAX_PLAN.md`.
 - **D8 One log entry per battery pack**: from the first arm until the pack is
   unplugged, including how many times the quad was armed.
 - **D9 Four screens**: FLY (preflight checks while disarmed, live data while
-  armed), PACK (this pack so far), LOG (history, this quad or all quads), GPS
+  armed), BAT (this pack so far; named PACK until D24), LOG (history, this quad or all quads), GPS
   (only for models with a GPS sensor).
 - **D10 Git.** Work on `main`; commit and push after every round so the repo
   always shows the current state.
@@ -58,7 +58,7 @@ are switched.
   margin, link drops, failsafes, packet rate, max TX power; for GPS quads start
   position, max altitude, max speed, max distance. Missing data stays empty. New
   columns only ever go at the end.
-- **D15 Pack number and note**: optional, chosen after landing on the PACK screen.
+- **D15 Pack number and note**: optional, chosen after landing on the BAT screen.
   Pack number 1–30 with the wheel; note from a fixed list (OK, crash, test, bad
   pack). Both go into that pack's row.
 - **D16 When a row is written**: once, when the pack's session ends (link gone for
@@ -72,6 +72,45 @@ are switched.
 - **D19 Docs**: README rewritten for users of this fork; upstream's technical
   README moved to `docs/upstream/`; `docs/ARCHITECTURE.md` describes the new
   design; `CHANGELOG.md` added. Done in round 2.
+
+## Round 3 (2026-12-14)
+
+- **D20 Keys** in full screen: PAGE▲/▼ switch screens, the wheel scrolls lists,
+  ENTER opens details, RTN goes back, TELE jumps to FLY. SYS and MDL do nothing
+  inside EdgeDeck (hold RTN to leave first). Touch targets at least 48 px (about
+  7 mm). The six function buttons SG–SL stay EdgeTX switches and keep whatever
+  job the model gives them; EdgeDeck never receives them as key presses and
+  never changes them, but can read one the pilot picks in its settings (D22).
+- **D21 Arm detection**, in order: (1) Betaflight's flight-mode sensor: no marker
+  means armed; `*`, `!` and `?` mean disarmed; `!FS!` (failsafe) counts as still
+  armed. (2) A per-model *Arm switch* setting (the switch position you arm with),
+  used only when the flight-mode sensor is missing. (3) Current above 1 A, only
+  with a current sensor and neither of the above.
+- **D22 Alert modes**: *Normal* (vibration and tones), *Silent* (vibration only),
+  *Visual* (screen only: flashing red banner and colours). Switched by tapping
+  the mode icon in the header on any screen, or optionally tied to one of the six
+  function buttons in the settings. The mode stays until changed and applies to
+  all quads. Tapping an active alert banner snoozes that alert for 30 s.
+- **D23 FLY screen**. Disarmed: one large status line from Betaflight (READY /
+  ARMING BLOCKED / WAITING FOR GPS / NO TELEMETRY), then checks for pack (cells,
+  V/cell, full or used), link (LQ, packet rate), GPS satellites (GPS quads) and
+  logging (OK or SD problem). Armed: three large tiles (V/cell coloured, armed
+  time, LQ), a smaller row (signal margin, current and mAh if available, TX
+  power), alert banner at the bottom when needed.
+- **D24 BAT screen** (renamed from PACK to keep three-letter names): this pack's
+  armed time, arm count, mAh, V/cell at start / lowest / now, lowest LQ, worst
+  signal margin, link drops, failsafes; pack-number picker and note buttons
+  (D15); a long-press *End pack* button for when automatic detection misses a
+  battery swap.
+- **D25 LOG screen**: totals for today and all time (packs, flight time); one
+  line per pack (date and time, quad, armed time, lowest V/cell, note); toggle
+  between this quad and all quads; ENTER or tap opens every recorded value.
+- **D26 GPS screen** (GPS quads only): satellites, distance from home (home =
+  position at the first armed fix), altitude, speed; last known position with
+  its age, saved also when the link drops; a QR code of that position that opens
+  in a phone's map app.
+- **D27 Automatic screen switching**: arming jumps to FLY from any screen.
+  Nothing else switches automatically.
 
 ### Fleet (facts from the user, round 1)
 

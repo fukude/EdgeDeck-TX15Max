@@ -21,6 +21,7 @@ is groundwork for the TX15 Max rewrite.
   (`docs/DECISIONS.md`), planned architecture (`docs/ARCHITECTURE.md`) and radio
   setup guide (`docs/RADIO_SETUP.md`).
 - `grill-me` and `grilling` skills (MIT, Matt Pocock) in `.claude/skills/`.
+- Design rounds 1–3 recorded as decisions D1–D27; the PACK screen is now called BAT.
 
 ### Changed
 - README rewritten for the TX15 Max edition. Upstream's technical README moved

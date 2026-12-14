@@ -32,7 +32,7 @@ Everything below is decided, but not yet built.
 | Screen | What it shows |
 | --- | --- |
 | **FLY** | Preflight checks while disarmed; large live numbers while armed. |
-| **PACK** | This pack so far. After landing you can pick a pack number and a note (OK, crash, test, bad pack). |
+| **BAT** | This pack so far. After landing you can pick a pack number and a note (OK, crash, test, bad pack). |
 | **LOG** | Every pack you flew, newest first, for this quad or all quads, with details for each. |
 | **GPS** | Only for quads with GPS: last known position and a QR code for your phone. |
 
