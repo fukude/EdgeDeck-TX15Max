@@ -20,8 +20,11 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
   EdgeTX's processing limit (the busiest call uses about 7 % of it). For now
   it shows a plain status screen instead of the real screens.
 - **Not built yet:** the four screens, alerts, pack numbers and notes.
-- **Not yet run on a radio or in the EdgeTX simulator.** Don't install it on a
-  radio you fly with yet.
+- **Run in the EdgeTX simulator, not yet on a radio.** In EdgeTX 2.12.6's TX15
+  simulator (the real firmware on a PC) it logged a replayed 4S flight with
+  the same values as the rig, and recovered a pack after a simulated power
+  cut ([results](docs/TESTING.md#what-the-simulator-showed-2026-12-14-edgetx-2126-tx15)).
+  Don't install it on a radio you fly with yet.
 - Upstream's original code is kept in `tests/upstream/` only to document its
   bugs: on a simulated TX15 its first disarm after power-on can silently delete
   older log entries ([report](docs/reports/upstream-baseline.md)). The new

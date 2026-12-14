@@ -198,7 +198,10 @@ The canvas is 480×320.
 **Status 2026-12-14:** rig built (`tests/rig/`, `docs/TESTING.md`), upstream bugs
 reproduced (§5). Scenario tests for the new core are in `tests/core_test.lua`
 (connect, arm, flight, swap, link loss, GPS, a 5,000-row log, damaged files).
-Still open: 3.0 profile runs, Companion simulator checks.
+Companion simulator (2.12.6, TX15): scripted runs (`tests/sim/`) put a whole
+replayed flight and a power-cut recovery through the real firmware; the log
+matched the rig (`docs/TESTING.md`). Still open: 3.0 profile runs, touch and
+key checks once the screens exist.
 
 Phases 1–3 below were written for porting upstream. They are superseded by the
 rewrite (D2) and its build order (D33: core, then screens, then alerts); the

@@ -55,8 +55,10 @@ Say in the pull request how far down this list a change has been tested.
 - `EdgeDeck/`: the widget, copied to `/WIDGETS/EdgeDeck/` on the SD card:
   `main.lua`, the logging core in `core/`, and upstream's `qrgen.lua` (for the
   GPS screen).
-- `tests/`: desktop rig, scenario tests, and the upstream bug report generator.
-  `tests/upstream/` holds upstream's widget, frozen, for that report.
+- `tests/`: desktop rig, scenario tests, the log replay tool and the
+  upstream bug report generator. `tests/sim/` drives the EdgeTX simulator on
+  Windows (see `docs/TESTING.md`). `tests/upstream/` holds upstream's widget,
+  frozen, for that report.
 - `docs/`: decisions, architecture, plan, setup, testing, reports; `upstream/`
   keeps upstream's technical README.
 - `examples/`: example files the widget writes, generated on the rig with

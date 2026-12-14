@@ -6,8 +6,9 @@ upstream EdgeDeck at commit `c3ebdc0` (V0.1 plus TX16S MK3 support).
 
 ## [Unreleased]
 
-The TX15 Max rewrite is under way: the logging core is built and rig-tested;
-the screens and alerts are not built yet. Nothing has run on a radio.
+The TX15 Max rewrite is under way: the logging core is built, rig-tested and
+has run in the EdgeTX 2.12.6 TX15 simulator; the screens and alerts are not
+built yet. Nothing has run on a radio.
 
 ### Added
 - Logging core (`EdgeDeck/core/`): telemetry snapshot every 200 ms
@@ -43,8 +44,23 @@ the screens and alerts are not built yet. Nothing has run on a radio.
 - Design rounds 1–4 recorded as decisions D1–D33 (PACK screen renamed BAT; dark,
   understated black/grey/dark-red theme; metric units).
 - docs/TESTING.md: EdgeTX Companion 2.12.6 simulator (TX15) for visual checks.
+- Simulator runs without clicking (`tests/sim/`): scripts that drive the
+  EdgeTX simulator on Windows, a one-pack telemetry log (`flight_4s.csv`) and
+  its generator, and a model preparation script. A replayed flight through the
+  real firmware logged the same row as the rig (CRSF's 0.1 V / 0.1 A rounding
+  aside), and a pack open at a simulated power cut was recovered at the next
+  start. Results in `docs/TESTING.md`.
+- `tests/run.sh replay <log.csv>`: plays an EdgeTX telemetry log (from the
+  radio's `/LOGS` or made for the simulator) through EdgeDeck on the rig and
+  prints the `flights.csv` it produces.
 
 ### Changed
+- Preview screen: title and subtitle moved right of the top-left corner, where
+  EdgeTX draws its menu button in App mode; the title is off-white instead of
+  the dark-red accent, which was hard to read on black (found in the
+  simulator).
+- docs/RADIO_SETUP.md: sensor discovery is required once per model; EdgeTX
+  never adds sensors on its own.
 - README rewritten for the TX15 Max edition. Upstream's technical README moved
   to `docs/upstream/README_technical.md`.
 - CONTRIBUTING and SECURITY updated for this fork.

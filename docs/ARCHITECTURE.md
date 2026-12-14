@@ -3,8 +3,10 @@
 **Status: core built (2026-12-14).** Sensors, arm detection, pack sessions, the
 log file and crash recovery are in `EdgeDeck/core/` and pass the rig's scenario
 tests; `main.lua` shows a temporary preview screen. Screens and alerts are
-still planned. Nothing has run on a radio or in the simulator yet. Upstream's
-code is frozen in `tests/upstream/EdgeDeck/` for the bug report, and its own
+still planned. The core has run a whole flight and a power-cut recovery in
+the EdgeTX 2.12.6 TX15 simulator (real firmware; results in
+[`TESTING.md`](TESTING.md)), but not yet on a radio. Upstream's code is
+frozen in `tests/upstream/EdgeDeck/` for the bug report, and its own
 technical notes are in [`upstream/README_technical.md`](upstream/README_technical.md).
 User-facing behaviour comes from [`DECISIONS.md`](DECISIONS.md) (decision IDs
 like D7 below). Internal structure is open to change as the rewrite meets the
@@ -33,6 +35,12 @@ Measured or read from source, not assumed. Details and sources are in
 - **Calls**: `refresh()` runs only while EdgeDeck is visible; `background()`
   runs otherwise, including while EdgeTX menus are open. Both drive the same
   tick. Screen updates are capped at about 33 per second.
+- **App mode corner**: until the widget is full screen, EdgeTX draws its menu
+  button over the top-left corner (about 46 × 45 px, seen in the simulator).
+  Nothing that must be read or touched goes there (`CORNER_W`, `CORNER_H`).
+- **Sensors must be discovered**: EdgeTX creates a telemetry sensor only while
+  "Discover new" is on in the model's Telemetry page. Without them EdgeDeck
+  has the link (`getRSSI()`) but no voltage, current or FM.
 - **Input**: keys and touch reach the widget only in full screen (D4). The six
   function buttons SG–SL are switches, not keys. A widget can read one through
   a `Switch` option and `getSwitchValue()`, read-only.

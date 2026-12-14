@@ -3,6 +3,7 @@
 #
 #   tests/run.sh                    run the default suite (core_test)
 #   tests/run.sh confirm_upstream   run tests/confirm_upstream.lua
+#   tests/run.sh replay <log.csv>   play a telemetry log through EdgeDeck (tests/replay.lua)
 #
 # Lua is looked up in this order: $LUA, .tools/lua53/lua53.exe (Windows,
 # see docs/TESTING.md), lua5.3, lua53, lua.
@@ -29,7 +30,10 @@ case "$("$LUA" -v 2>&1)" in
   *) echo "warning: $("$LUA" -v 2>&1) is not Lua 5.3; results may differ from the radio" >&2 ;;
 esac
 
-if [ $# -gt 0 ]; then
+if [ "${1:-}" = "replay" ]; then
+  shift
+  "$LUA" tests/replay.lua "$@"
+elif [ $# -gt 0 ]; then
   for t in "$@"; do "$LUA" "tests/$t.lua"; done
 else
   "$LUA" tests/core_test.lua

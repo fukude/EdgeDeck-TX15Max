@@ -69,6 +69,11 @@ You should see at least `RxBt`, `FM`, `1RSS`, `RQly`, `RSNR`, `RFMD` and `TPWR`.
 Quads with a current sensor add `Curr`, `Capa` and `Bat%`. The BabyApe's GPS adds
 `GPS`, `Sats`, `Alt`, `GSpd` and `Hdg`.
 
+Do this once per model; the list is saved with the model. EdgeTX never adds
+sensors on its own, so on a model that skipped this step EdgeDeck shows the
+link but "No arm signal" and logs no voltage. Run discovery again after adding
+a GPS or current sensor to a quad.
+
 ## 3. Putting EdgeDeck on the screen
 
 *This describes the TX15 version in development; it is not usable yet.*

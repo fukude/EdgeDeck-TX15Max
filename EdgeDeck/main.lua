@@ -107,6 +107,9 @@ end
 -- ---------------------------------------------------------------------------
 local SCR_W = (type(LCD_W) == "number") and LCD_W or 480
 local SCR_H = (type(LCD_H) == "number") and LCD_H or 320
+-- App mode menu button (about 46 x 45 px in the EdgeTX 2.12.6 simulator),
+-- with a margin
+local CORNER_W, CORNER_H = 52, 48
 
 local function isFull(wgt)
   local z = wgt.zone
@@ -136,13 +139,15 @@ local function build(wgt)
     return
   end
   wgt.layout = "full"
-  local accent = (wgt.options and wgt.options.Accent) or lcd.RGB(0x8E, 0x1B, 0x24)
   local tree = {
     { type = "rectangle", x = 0, y = 0, w = SCR_W, h = SCR_H, color = C.bg, filled = true },
-    label("title", 12, 8, 200, 30, "EdgeDeck", accent, BOLD),
+    -- EdgeTX draws its menu button over the top-left corner in App mode
+    -- (CORNER_W x CORNER_H) until the widget goes full screen: keep it clear.
+    -- D28: the accent marks the active tab and selection only, never text.
+    label("title", CORNER_W + 8, 8, 150, 30, "EdgeDeck", C.text, BOLD),
     label("model", 220, 8, SCR_W - 232, 30, "", C.text, BOLD, RIGHT),
-    label("sub", 12, 38, SCR_W - 24, 22, "Core preview: logging runs, screens come next.",
-          C.dim, SMLSIZE),
+    label("sub", CORNER_W + 8, 38, SCR_W - CORNER_W - 20, 22,
+          "Core preview: logging runs, screens come next.", C.dim, SMLSIZE),
     { type = "rectangle", x = 12, y = 66, w = SCR_W - 24, h = 1, color = C.line, filled = true },
   }
   for i, key in ipairs(ROWS) do
