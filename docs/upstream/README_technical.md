@@ -1,3 +1,10 @@
+> **Upstream document, kept for reference.** This is the original EdgeDeck
+> technical README (TX16S / TX16S MK3), moved here unchanged except for the
+> Betaflight `FM` sensor advice. It describes the code currently in `EdgeDeck/`,
+> which is still upstream's. The TX15 Max rewrite is described in
+> [`../ARCHITECTURE.md`](../ARCHITECTURE.md); this file goes away when the
+> rewrite replaces the upstream code.
+
 # EdgeDeck — FPV dashboard widget for RadioMaster TX16S
 
 A full-screen Lua widget for EdgeTX aimed at FPV pilots flying

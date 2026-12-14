@@ -1,20 +1,24 @@
-# Security Policy
+# Security and privacy
 
-EdgeDeck is an EdgeTX Lua widget that runs locally on a radio SD card. It does
-not use network services and does not transmit data by itself.
+EdgeDeck is an EdgeTX Lua widget that runs on the radio's SD card. It uses no
+network and sends no data anywhere.
 
-## Sensitive Data
+## Private data on the SD card
 
-Runtime files can contain private flight data:
+The files EdgeDeck writes can reveal where and when you fly:
 
-- `sessions.log` may contain flight history.
-- `gps_last.txt` may contain the last saved coordinate.
+- `/LOGS/EdgeDeck/flights.csv` and `current.csv`: flight history, including the
+  start position of GPS quads.
+- `/LOGS/EdgeDeck/gps-<model>.txt`: the last known position of a GPS quad.
+- The current upstream code writes `sessions.log` and `gps_last.txt` in
+  `/WIDGETS/EdgeDeck/` instead.
 
-Do not attach real logs or coordinates to public issues unless they have been
-reviewed and sanitized.
+Do not attach real logs or coordinates to public issues. Use the files in
+`examples/`, or remove positions and dates first.
 
 ## Reporting
 
-For security-sensitive reports, avoid posting public coordinates, model details,
-or private flight logs. Open a minimal GitHub issue with sanitized reproduction
-steps, or contact the maintainer.
+For a problem that could harm a radio or a flight (for example a way to make the
+widget overload the radio), open an issue with steps to reproduce, without real
+logs or coordinates. If it should not be public, contact the repository owner
+through GitHub first.

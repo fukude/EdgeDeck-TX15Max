@@ -1,79 +1,66 @@
-# Contributing to EdgeDeck
+# Contributing to EdgeDeck (TX15 Max edition)
 
-Thanks for taking the time to improve EdgeDeck. This project runs on memory- and
-CPU-constrained EdgeTX radios, so small, boring changes are usually better than
-large rewrites.
+EdgeDeck runs inside EdgeTX on a radio people fly with. A change that is merely
+wrong in a desktop app can, here, cost someone their flight logs or add load to
+the radio mid-flight. The rules below exist for that reason.
 
-## Development Setup
+## Before you change anything
 
-Install Lua 5.4 locally if available. The widget is written for EdgeTX Lua, so a
-desktop Lua check only catches syntax errors; final behavior still needs the
-EdgeTX simulator or a radio.
+- Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (constraints and rules) and
+  [docs/DECISIONS.md](docs/DECISIONS.md) (what has been decided and why).
+- Behaviour changes need a decision first. Open an issue, or in Claude Code run
+  `/grill-me` in this repo to work the question through, and record the outcome
+  in `docs/DECISIONS.md` with the next free D-number.
 
-Basic syntax check:
+## Running the tests
+
+You need Lua 5.3, the version EdgeTX uses. See
+[docs/TESTING.md](docs/TESTING.md) for Windows and Linux/macOS setup.
 
 ```sh
-lua -e 'assert(loadfile("EdgeDeck/main.lua")); assert(loadfile("EdgeDeck/qrgen.lua"))'
+tests/run.sh                    # default suite
+tests/run.sh confirm_upstream   # reproduce the upstream bugs
 ```
 
-Run the desktop EdgeTX/LVGL contract harness:
+The rig counts every Lua instruction the widget executes and raises EdgeTX's
+"CPU limit" error at the same point the radio would. Tests should assert the
+worst-case instructions per call, not only the result.
 
-```sh
-lua tests/edgetx_widget_harness.lua
-```
+## Rules for code
 
-The harness loads compact and full-screen layouts at 480×272 and 800×480,
-switches through every tab, checks LVGL geometry and callback budgets, runs
-repeated sparkline updates without rebuilding, and verifies the one-shot
-safe-mode fallback. It does not replace Companion or hardware testing.
+1. **Read-only toward the radio.** No model, mixer, RF or LED changes; no
+   `crossfireTelemetryPush/Pop`.
+2. **Stay under 10,000 instructions per call**, worst case, including LVGL
+   callbacks: half of EdgeTX's limit. Work that can take longer (reading logs,
+   QR codes) is split across calls.
+3. **Never rewrite the flight log.** `/LOGS/EdgeDeck/flights.csv` is only
+   appended to. Other files are replaced via a new file plus `rename()`.
+4. **No LVGL getter callbacks for live values**, no `lvgl.dialog`, no
+   `textEdit`, no objects created after a screen is built.
+5. **Timers use `getTime()`**, never counts of calls.
+6. **Wrap EdgeTX calls that can fail**, and never retry a failure in a loop.
 
-Avoid compiling `EdgeDeck/main.lua` into `main.luac` as part of normal
-development. The radio loads `/WIDGETS/EdgeDeck/main.lua` directly, and bytecode
-can vary by Lua build.
+## Testing order
 
-## Project Layout
+1. Desktop rig (`tests/run.sh`).
+2. EdgeTX Companion simulator with the TX15 profile, for layout, touch and keys.
+3. The radio on the bench, props off, disarmed.
+4. Flying.
 
-- `EdgeDeck/main.lua` contains the EdgeTX widget UI, telemetry handling,
-  logging, alerts, GPS save logic, and configuration.
-- `EdgeDeck/qrgen.lua` contains the incremental QR generator used by the GPS
-  tab.
-- `tests/edgetx_widget_harness.lua` provides desktop startup and layout
-  regression coverage for TX16S and TX16S MK3 dimensions.
-- `README.md` is the user-facing guide.
-- `README_technical.md` is the maintainer-facing guide.
-- `examples/` contains sanitized examples of runtime files created on the radio.
+Say in the pull request how far down this list a change has been tested.
 
-## Runtime Files
+## Project layout
 
-The radio creates these files in the widget folder:
+- `EdgeDeck/`: the widget, copied to `/WIDGETS/EdgeDeck/` on the SD card. Still
+  upstream's code until the rewrite lands.
+- `tests/`: desktop rig, scenarios and the upstream bug report generator.
+- `docs/`: decisions, architecture, plan, setup, testing, reports; `upstream/`
+  keeps upstream's technical README while its code is still here.
+- `examples/`: sanitized examples of the files the widget writes.
 
-- `sessions.log`
-- `gps_last.txt`
+## Pull requests
 
-They can contain flight history and coordinates, so they should not be committed.
-Use the files in `examples/` when documenting formats or testing parsers.
-
-## Pull Requests
-
-Before opening a pull request:
-
-- Run the Lua syntax check above.
-- Run `lua tests/edgetx_widget_harness.lua`.
-- Test in the EdgeTX simulator when the change affects UI, touch, paging, QR, or
-  telemetry display. Use both TX16S 480×272 and TX16S MK3 800×480 profiles for
-  shared full-screen code.
-- Test on a radio when the change touches CPU-heavy paths, LVGL scrolling,
-  physical keys, logging, or QR generation. Use stable EdgeTX 2.12.0 or newer
-  for the TX16S MK3 and bench-test while disarmed.
-- Keep unrelated refactors out of feature or bug-fix patches.
-- Update `README.md`, `README_technical.md`, or `CHANGELOG.md` when behavior
-  changes.
-
-## Coding Notes
-
-- Keep configurable values in the top-level `CFG` table where practical.
-- Prefer defensive `pcall` guards around EdgeTX APIs that may vary by firmware.
-- Avoid periodic full UI rebuilds; they are much more expensive on the radio
-  than in the simulator.
-- Avoid adding dependencies. The radio cannot install packages at runtime.
-- Keep QR generation incremental so it does not hit EdgeTX CPU limits.
+- Keep unrelated refactors out of a fix or feature.
+- Update `CHANGELOG.md` under *Unreleased* for anything a user would notice.
+- Update the README and `docs/` when behaviour or setup changes.
+- Never commit real flight logs or coordinates; use `examples/`.

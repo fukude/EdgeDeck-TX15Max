@@ -34,6 +34,45 @@ refer to it. Facts about the radio and firmware live in `TX15MAX_PLAN.md`.
 - **D10 Git.** Work on `main`; commit and push after every round so the repo
   always shows the current state.
 
+## Round 2 (2026-12-14)
+
+Open after this round: key mapping and the six function buttons (asked again in
+round 3), arm detection fallback (explained again in round 3), how alert modes
+are switched.
+
+- **D11 Cell count**: detected when the quad connects, using LiHV limits (up to
+  4.35 V per cell), then locked for that pack. Per-model `Cells` setting overrides
+  it (0 = auto).
+- **D12 Low-voltage thresholds** per cell and per model. Defaults: warning 3.5 V,
+  critical 3.3 V for multi-cell packs; 3.3 V / 3.1 V for 1S. Voltage is averaged
+  over 2 seconds so punch-out sag does not trigger alarms.
+- **D13 Alerts**: pack voltage, link quality (LQ) and signal margin (RSSI above the
+  receiver's limit at the current packet rate). Haptic pulses plus short tones;
+  spoken numbers off by default. Warnings repeat every 15 s, critical every 5 s.
+  Telemetry-lost and radio-battery alerts stay with EdgeTX. **Must include an easy
+  way to mute alarms and switch to visual-only alerts** (for example for night
+  flying); details in round 3.
+- **D14 Log columns** (one row per pack): date, time, model, cells, armed time, arm
+  count, mAh used, per-cell voltage at rest at the start / lowest under load / at
+  rest at the end, max and average current, lowest LQ, lowest RSSI, worst signal
+  margin, link drops, failsafes, packet rate, max TX power; for GPS quads start
+  position, max altitude, max speed, max distance. Missing data stays empty. New
+  columns only ever go at the end.
+- **D15 Pack number and note**: optional, chosen after landing on the PACK screen.
+  Pack number 1–30 with the wheel; note from a fixed list (OK, crash, test, bad
+  pack). Both go into that pack's row.
+- **D16 When a row is written**: once, when the pack's session ends (link gone for
+  20 s, or a freshly charged pack appears). A small checkpoint file is updated
+  after every disarm; if the radio is switched off first, the row is written at
+  the next power-on. The main log is only ever appended to.
+- **D17 No LEDs.** EdgeDeck never touches the TX15 Max's RGB LEDs (gimbal rings or
+  function-button LEDs).
+- **D18 Name**: EdgeDeck, folder `/WIDGETS/EdgeDeck`; the README calls it the TX15
+  Max edition and credits the original author.
+- **D19 Docs**: README rewritten for users of this fork; upstream's technical
+  README moved to `docs/upstream/`; `docs/ARCHITECTURE.md` describes the new
+  design; `CHANGELOG.md` added. Done in round 2.
+
 ### Fleet (facts from the user, round 1)
 
 | Quad | Video | GPS | Packs |
