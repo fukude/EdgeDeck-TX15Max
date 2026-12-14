@@ -93,14 +93,16 @@ the disarmed marker), `STAB`/`STAB*`, `WAIT`, `!FS!`, etc. The rules:
 - `WAIT` → not armed,
 - otherwise → armed.
 
-To make the `FM` sensor available, set Betaflight to native CRSF telemetry, then
+Betaflight sends the `FM` sensor by default. Check it is not disabled, then
 re-discover sensors on the radio:
 
 ```
-BF Configurator → CLI:  set crsf_telemetry_mode = NATIVE
-                        save
+BF Configurator → CLI:  get telemetry_disabled_mode   (must be OFF)
 Radio → Model → Telemetry → Discover new sensors
 ```
+
+(Upstream recommended `set crsf_telemetry_mode = NATIVE`; Betaflight has no such
+setting.)
 
 If no `FM` sensor is present, the widget falls back to motor current: it treats
 the craft as armed when `Curr` exceeds 1 A. The mode label shows the cleaned-up
@@ -272,9 +274,9 @@ allocating the entire LVGL tree during widget registration.
   writes.
 - **All values are 0 / `--`** → telemetry isn't being received. Check binding,
   antenna, and that the receiver has discovered sensors.
-- **Arm state or mode is wrong** → the `FM` sensor isn't present. Set
-  `crsf_telemetry_mode = NATIVE` in Betaflight and re-discover sensors; without
-  it the widget falls back to motor current.
+- **Arm state or mode is wrong** → the `FM` sensor isn't present. Check
+  `get telemetry_disabled_mode` is `OFF` in Betaflight and re-discover sensors;
+  without `FM` the widget falls back to motor current.
 - **TX battery % or warning is wrong** → set the correct min/max and warning in
   **Radio Settings → Battery range** so cell count, percentage, and warning map
   correctly.

@@ -1,5 +1,16 @@
 # EdgeDeck
 
+> **TX15 Max fork: work in progress.** This fork is being rebuilt for the
+> RadioMaster TX15 Max (480×320, EdgeTX 2.12.6 and 3.0). The widget code below
+> is still upstream's, unchanged, and has not run on a TX15. Do not rely on its
+> logs: on any radio, the first disarm after power-on can silently delete
+> older entries from `sessions.log` (bug B1, reproduced in
+> [docs/reports/upstream-baseline.md](docs/reports/upstream-baseline.md)).
+> Progress: [design decisions](docs/DECISIONS.md) ·
+> [plan and research](docs/TX15MAX_PLAN.md) · [radio setup](docs/RADIO_SETUP.md) ·
+> [testing without a radio](docs/TESTING.md).
+> The rest of this README describes upstream EdgeDeck and will be rewritten.
+
 <p align="center">
   <a href="https://github.com/ehpankaj"><img alt="Follow @ehpankaj on GitHub" src="https://img.shields.io/badge/Follow-@ehpankaj-181717?logo=github"></a>
   <a href="https://www.instagram.com/4bit_loop/"><img alt="Follow 4bit_loop on Instagram" src="https://img.shields.io/badge/Instagram-4bit__loop-E4405F?logo=instagram&logoColor=white"></a>
@@ -157,13 +168,9 @@ of crashing. More discovered sensors make the dashboard richer.
 
 ## Betaflight Flight Mode Sensor
 
-For Betaflight, native CRSF telemetry is recommended so the radio receives the
-`FM` sensor:
-
-```text
-set crsf_telemetry_mode = NATIVE
-save
-```
+For Betaflight, the radio needs the `FM` (flight mode) sensor. Betaflight sends
+it by default; check that `get telemetry_disabled_mode` shows `OFF`. (Upstream
+recommended `set crsf_telemetry_mode = NATIVE`; Betaflight has no such setting.)
 
 After the flight controller reboots, discover sensors again on the radio.
 
