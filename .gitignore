@@ -1,0 +1,5 @@
+# Local tool downloads (Lua 5.3 for the desktop test rig)
+.tools/
+
+# macOS Finder metadata
+.DS_Store
