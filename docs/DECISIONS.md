@@ -112,6 +112,38 @@ are switched.
 - **D27 Automatic screen switching**: arming jumps to FLY from any screen.
   Nothing else switches automatically.
 
+## Round 4 (2026-12-14)
+
+- **D28 Look: dark and understated**, matching the red TX15 Max without shouting.
+  Colour appears only when something needs attention; everything else is black,
+  grey and off-white. Proposed palette, to be checked on the simulator and the
+  radio:
+
+  | Role | Colour |
+  | --- | --- |
+  | Background | `#0B0B0C` near black |
+  | Panels | `#17171A` |
+  | Lines, inactive tabs | `#2A2A2F` |
+  | Main text and numbers | `#E8E6E3` warm off-white |
+  | Labels, secondary text | `#8C8A88` grey |
+  | Accent: active tab, selection | `#8E1B24` dark red |
+  | Ready (preflight checks only) | `#5E9E6B` muted green |
+  | Warning | `#D69A2D` amber |
+  | Critical (and the flashing banner) | `#E5484D` bright red, clearly lighter than the accent |
+
+  The accent stays a setting, defaulting to the dark red.
+- **D29 Link alert defaults** (per model, changeable): LQ warning 80 %, critical
+  50 %; signal margin warning 10 dB, critical 5 dB above the receiver's limit.
+- **D30 Voice** (when switched on) speaks the number and unit only ("3.4 volts",
+  "45 percent", "4 dB"); words would need extra sound files on the SD card.
+- **D31 Units: metric** (m, km/h).
+- **D32 Clock fallback**: if the radio's date is unset or before 2025, packs are
+  still logged with an empty date, and LOG orders those by position in the file.
+- **D33 Build order**: core first (sensors, arm detection, pack sessions, log file
+  and crash recovery) with rig tests for arming, battery swaps, link loss and
+  switching the radio off mid-pack; then the four screens; then alerts. Each step
+  is committed and pushed, with README and changelog kept current.
+
 ### Fleet (facts from the user, round 1)
 
 | Quad | Video | GPS | Packs |

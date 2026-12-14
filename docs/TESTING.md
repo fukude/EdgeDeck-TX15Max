@@ -33,6 +33,19 @@ before anything touches a radio.
   coming in from telemetry are rounded to float32.
 - Memory figures are larger than on the radio (64-bit pointers).
 
+## Visual checks: EdgeTX Companion simulator
+
+The rig cannot show what a screen looks like. EdgeTX Companion 2.12.6 can: its
+simulator runs the real EdgeTX firmware for the TX15 (`libedgetx-tx15-simulator.dll`,
+started from Companion or with `simulator.exe`) and loads widgets from a folder
+used as the SD card. It does not enforce the radio's real CPU speed or memory,
+which is why the rig comes first.
+
+Get it from the [EdgeTX releases](https://github.com/EdgeTX/edgetx/releases/tag/v2.12.6)
+(`edgetx-cpn-win64-v2.12.6.zip`, SHA-256
+`b01a22273fb091083904f25724f937c88a26a1066e683ff80f4b7755381e0366`). On the
+development PC it is installed in `C:\Program Files\EdgeTX\Companion 2.12`.
+
 ## Running
 
 Windows (no Lua installed): put the prebuilt Lua 5.3.6 binaries from
