@@ -12,7 +12,8 @@
 --     the remainder of that call runs with no limit at all.
 --
 -- This emulator counts every VM instruction executed by widget code (any chunk
--- whose source path contains "EdgeDeck/") and raises "CPU limit" once, at the
+-- loaded by rig/edgetx.lua, whose name starts with "@widget/") and raises
+-- "CPU limit" once, at the
 -- same instruction. Instructions spent inside the rig's mocks are not counted:
 -- on the radio those are C functions and cost one CALL instruction, which the
 -- widget side of the call already pays here too. After the limit it keeps
@@ -30,8 +31,7 @@ local widgetSource = {}
 local function isWidget(src)
   local v = widgetSource[src]
   if v == nil then
-    v = (string.find(src, "EdgeDeck/", 1, true) ~= nil)
-      and (string.find(src, "/tests/", 1, true) == nil)
+    v = string.sub(src, 1, 8) == "@widget/"
     widgetSource[src] = v
   end
   return v

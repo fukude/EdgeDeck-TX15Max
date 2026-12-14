@@ -18,8 +18,9 @@ You need Lua 5.3, the version EdgeTX uses. See
 [docs/TESTING.md](docs/TESTING.md) for Windows and Linux/macOS setup.
 
 ```sh
-tests/run.sh                    # default suite
+tests/run.sh                    # default suite: core_test
 tests/run.sh confirm_upstream   # reproduce the upstream bugs
+tests/run.sh upstream_harness   # upstream's own tests, on its frozen code
 ```
 
 The rig counts every Lua instruction the widget executes and raises EdgeTX's
@@ -51,12 +52,15 @@ Say in the pull request how far down this list a change has been tested.
 
 ## Project layout
 
-- `EdgeDeck/`: the widget, copied to `/WIDGETS/EdgeDeck/` on the SD card. Still
-  upstream's code until the rewrite lands.
-- `tests/`: desktop rig, scenarios and the upstream bug report generator.
+- `EdgeDeck/`: the widget, copied to `/WIDGETS/EdgeDeck/` on the SD card:
+  `main.lua`, the logging core in `core/`, and upstream's `qrgen.lua` (for the
+  GPS screen).
+- `tests/`: desktop rig, scenario tests, and the upstream bug report generator.
+  `tests/upstream/` holds upstream's widget, frozen, for that report.
 - `docs/`: decisions, architecture, plan, setup, testing, reports; `upstream/`
-  keeps upstream's technical README while its code is still here.
-- `examples/`: sanitized examples of the files the widget writes.
+  keeps upstream's technical README.
+- `examples/`: example files the widget writes, generated on the rig with
+  made-up positions.
 
 ## Pull requests
 

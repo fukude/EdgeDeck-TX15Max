@@ -20,7 +20,13 @@ before anything touches a radio.
   Tests can inspect each file and count writes per file.
 - **Telemetry and time.** Sensors by name and by `getFieldInfo` id, string
   sensors (`FM`), table sensors (`GPS`), and a clock you advance by hand.
-  Numeric telemetry is rounded to float32, as on the radio.
+  Numeric telemetry (GPS coordinates included) is rounded to float32, as on
+  the radio. Values follow EdgeTX 2.12.6's `api_general.cpp`: unknown sources
+  read 0; while telemetry is not streaming (ELRS reports LQ 0 once the
+  receiver is lost) every telemetry sensor reads 0 and `getRSSI()` returns 0;
+  after the link returns, a sensor keeps its old value until a new one
+  arrives, and `getSourceValue()` tells whether it is fresh. Switches
+  (`getSwitchValue`) can be set by tests.
 - **The screen.** An LVGL mock that records objects and keeps label text
   current, so tests can assert what is on screen.
 
@@ -58,8 +64,35 @@ Linux/macOS: install Lua 5.3 from your package manager (`lua5.3`).
 Then, from the repo root:
 
 ```sh
-tests/run.sh                    # default suite
+tests/run.sh                    # default: core_test
+tests/run.sh core_test          # logging core: whole flights, scenario by scenario
 tests/run.sh confirm_upstream   # reproduce the upstream bugs (report on stdout)
+tests/run.sh upstream_harness   # upstream's own contract tests, on its frozen code
 ```
 
 `LUA=/path/to/lua5.3 tests/run.sh` overrides the interpreter.
+
+## The suites
+
+- **`core_test`** drives a simulated quad through whole flights: connect, arm,
+  fly with voltage sag and current draw, disarm, battery swaps, link losses,
+  failsafes, model changes, the radio switched off mid-pack, a damaged log
+  file, an unset clock, a missing `/LOGS` folder, SD write errors, a 5,000-row
+  log. Each test checks the rows written to `/LOGS/EdgeDeck/flights.csv` and
+  that no call came near the instruction limit (ceiling: 10,000 per call).
+  The suite fails the run if any test fails.
+- **`confirm_upstream`** and **`upstream_harness`** run upstream's widget,
+  frozen in `tests/upstream/EdgeDeck/`, for the bug report in
+  `docs/reports/upstream-baseline.md`.
+
+Widget code is any chunk the rig loads itself (chunk names start with
+`@widget/`); only those instructions are counted, as on the radio, where the
+rig's own mocks would be C functions.
+
+**Do the tests catch real bugs?** Set `EDGEDECK_ROOT` to a modified copy of
+`EdgeDeck/` to run `core_test` against it. Before the core was committed, nine
+deliberate bugs were planted this way, one at a time: no freshness check after
+a swap, the `?` marker ignored, packs ending after 2 s, no duplicate check, no
+repair of a cut-off last line, capacity lost on a flight-controller reboot,
+failsafe read as disarm, a link gap not counted as armed time, `current.tmp`
+ignored. Every one made at least one test fail.

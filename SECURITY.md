@@ -7,11 +7,12 @@ network and sends no data anywhere.
 
 The files EdgeDeck writes can reveal where and when you fly:
 
-- `/LOGS/EdgeDeck/flights.csv` and `current.csv`: flight history, including the
-  start position of GPS quads.
-- `/LOGS/EdgeDeck/gps-<model>.txt`: the last known position of a GPS quad.
-- The current upstream code writes `sessions.log` and `gps_last.txt` in
-  `/WIDGETS/EdgeDeck/` instead.
+- `/LOGS/EdgeDeck/flights.csv`, `current.csv` and `current.tmp`: flight
+  history, including the start position of GPS quads.
+- `/LOGS/EdgeDeck/gps-<model>.txt` (planned, with the GPS screen): the last
+  known position of a GPS quad.
+- Upstream EdgeDeck writes `sessions.log` and `gps_last.txt` in
+  `/WIDGETS/EdgeDeck/` instead. This fork neither reads nor changes them.
 
 Do not attach real logs or coordinates to public issues. Use the files in
 `examples/`, or remove positions and dates first.

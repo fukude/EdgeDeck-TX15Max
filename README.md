@@ -13,19 +13,25 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
 
 ## Status: in development, not ready to use
 
-- The design is being settled in rounds and recorded in
-  [docs/DECISIONS.md](docs/DECISIONS.md). The rewrite has not started.
-- The `EdgeDeck/` folder still holds the original upstream code, unchanged. It
-  has not run on a TX15.
-- **Do not trust the current code with logs you care about.** Testing it on a
-  simulated TX15 showed that the first disarm after power-on can silently delete
-  older entries from its log, along with several other bugs. Details:
-  [docs/reports/upstream-baseline.md](docs/reports/upstream-baseline.md).
+- The design is settled: [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Built: the logging core.** Telemetry, arm detection, one log row per
+  battery pack, and recovery after the radio is switched off mid-pack. It
+  passes 34 scenario tests on a desktop rig that simulates the TX15 and
+  EdgeTX's processing limit (the busiest call uses about 7 % of it). For now
+  it shows a plain status screen instead of the real screens.
+- **Not built yet:** the four screens, alerts, pack numbers and notes.
+- **Not yet run on a radio or in the EdgeTX simulator.** Don't install it on a
+  radio you fly with yet.
+- Upstream's original code is kept in `tests/upstream/` only to document its
+  bugs: on a simulated TX15 its first disarm after power-on can silently delete
+  older log entries ([report](docs/reports/upstream-baseline.md)). The new
+  core never rewrites its log.
 - There is no release yet. [CHANGELOG.md](CHANGELOG.md) tracks progress.
 
 ## What it will do
 
-Everything below is decided, but not yet built.
+Everything below is decided. The logging is built (not yet on a radio); the
+screens and alerts are not.
 
 ### Screens
 
@@ -62,6 +68,7 @@ keys work alongside large touch targets.
 - The file is only ever added to, never rewritten. It lives outside the widget
   folder, so updating EdgeDeck can't touch it. If the radio is switched off
   before the pack is unplugged, the row is written at the next power-on.
+- Column reference: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#flightscsv-columns-format-1).
 
 ## Requirements
 
@@ -79,8 +86,8 @@ keys work alongside large touch targets.
 - EdgeTX stops a widget that uses too much processing time in one go. EdgeDeck is
   designed to stay below half of that limit at all times, and every change is
   checked against it on a desktop test rig before it goes near a radio.
-- If EdgeDeck hits an error, EdgeTX disables the widget and the control link
-  carries on. A widget that overloads the radio badly enough can still crash it
+- If EdgeDeck hits an error, it stops its own work and shows the message; the
+  control link carries on, as it does when EdgeTX disables a failed widget. A widget that overloads the radio badly enough can still crash it
   (EdgeTX issue [#7819](https://github.com/EdgeTX/edgetx/issues/7819): a TX16S
   MK3 restarting into Emergency Mode in flight under a heavy dashboard at about
   95 % CPU), which is why EdgeDeck keeps
@@ -101,6 +108,7 @@ Not yet. Installation steps will be here with the first TX15 release.
 | [docs/RADIO_SETUP.md](docs/RADIO_SETUP.md) | Radio and quad setup. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on the code. |
 
+The widget is in `EdgeDeck/` (`main.lua`, logging core in `EdgeDeck/core/`).
 Run the tests with `tests/run.sh` (needs Lua 5.3; see docs/TESTING.md). Design
 questions are worked through with the `grill-me` skill in `.claude/skills/`.
 

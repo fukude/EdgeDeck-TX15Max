@@ -1,8 +1,8 @@
 # EdgeDeck for RadioMaster TX15 Max: research notes and port plan
 
 Status 2026-12-14: research done, desktop test rig built, upstream bugs reproduced
-(§5), design being settled in rounds (decisions in `DECISIONS.md`). Nothing here
-has run on a TX15 yet. Facts marked **[src]** were read from EdgeTX / ExpressLRS source code; **[web]** come
+(§5), design settled (decisions D1–D33 in `DECISIONS.md`), logging core built and
+rig-tested (B1–B5 and B10 fixed there). Nothing here has run on a TX15 yet. Facts marked **[src]** were read from EdgeTX / ExpressLRS source code; **[web]** come
 from reviews and forum threads; **[est]** are estimates that must be measured
 (Phase 0) before acting on them.
 
@@ -140,7 +140,7 @@ The canvas is 480×320.
 | RESET SESSION | Single tap, no confirm | One mis-tap wipes the live stats |
 | Text | Same pixel fonts, 22 % smaller; stats and log detail use SMLSIZE | Hard to read in sunlight at arm's length |
 | Keys | PAGE keys only page the LOG list | You can't change tabs without touch |
-| Per-frame load | Every tracked label callback runs every refresh, unthrottled, each doing `pcall(getValue)` / `getFieldInfo` chains | **[rig]** Full screen: 3.6–5.0k instructions per steady refresh, 5–7k on a tab change, **14.9k** opening LOG with 100 lines. Zone view: 7.9k per refresh. GPS QR build: 9.3k worst frame over ~180 frames |
+| Per-frame load | Every tracked label callback runs every refresh, unthrottled, each doing `pcall(getValue)` / `getFieldInfo` chains | **[rig]** Full screen: 3.6–5.0k instructions per steady refresh, 5–7k on a tab change, **14.9k** opening LOG with 100 lines. Zone view: 7.9–8.2k per refresh. GPS QR build: 9.4k worst frame over ~180 frames |
 
 ---
 
@@ -151,16 +151,16 @@ The canvas is 480×320.
 
 | # | Sev. | Problem | Effect | Fix |
 | --- | --- | --- | --- | --- |
-| B1 | **Critical** **[rig]** | On the first disarm after power-up, `commitSession → loadSessions` parses the *whole* `sessions.log`, sorts it and rewrites it, all inside one call. Cost: ~5.7k instructions with an empty log, ~19.6k with 25 lines, ~31k with 45+. Every step is wrapped in `pcall`, so the "CPU limit" error is swallowed and the rest of the call runs unlimited: the widget never visibly fails. | **Silent log loss.** 27–34 lines: survives. **35–39 lines: the limit lands inside the rewrite after `"w"` has emptied the file; 36→22, 38→10, 39→3 lines left.** 40+ lines: parsing stops at ~42, so everything older is deleted and the log never grows past ~45 (the 100-session cap is never reached). The interrupted write also leaves its file handle unclosed. | Append-only log (one `io.write` per commit). Parse in chunks across refresh calls, like the QR job. Never rewrite the main log. |
-| B2 | **High** **[src] [rig]** | `rfmdRate` maps the ELRS `RFMD` index to Hz using the 3.x enum, and index 10+ is wrong even for 3.x (10 is D250, not 1000 Hz). ELRS 4.x renumbered completely: 900 MHz = 0–11, 2.4 GHz = 20–36, dual = 100–101. | A 4.x 2.4 GHz 500 Hz link shows "29 Hz". The logged rate column is wrong. | Version-aware table (§9). RFMD ≥ 20 implies 4.x. Add an `ELRS` option for the 0–11 range where 3.x and 4.x overlap. |
-| B3 | Medium **[rig]** | Session close (~30 s), STAT switch (~5 s) and "forget" timers count *calls*, not time. Rig: the "30 s" close took 9 s at 33 Hz refresh, 15 s at 20 Hz, 30 s at 10 Hz | Real durations change with refresh rate: visible vs background, in menus, F4 vs H7 | Use `getTime()` timestamps |
-| B4 | Medium **[rig]** | Cell auto-detect accepts at most 4.25 V/cell | Full LiHV 5S (21.75 V) is detected as 6S and 6S (26.1 V) as 7S. The wrong count sticks for the flight, so per-cell values and alerts are wrong. 1S, 2S, 3S and 4S LiHV stay undetected (0 cells, PRE says CHECK) until the pack sags below 4.25 V/cell. | Per-model `Cells` option (0 = auto). Smarter auto-detect: 4.35 V upper bound, lock on the first stable reading. |
-| B5 | Medium **[rig]** | Log rows carry no model name | All quads mix in one list; you can't review one craft | Add a model column (`model.getInfo().name`) |
+| B1 | **Critical** **[rig]** | On the first disarm after power-up, `commitSession → loadSessions` parses the *whole* `sessions.log`, sorts it and rewrites it, all inside one call. Cost: ~5.8k instructions with an empty log, ~19.7k with 25 lines, ~31k with 45+. Every step is wrapped in `pcall`, so the "CPU limit" error is swallowed and the rest of the call runs unlimited: the widget never visibly fails. | **Silent log loss.** 27–34 lines: survives. **35–39 lines: the limit lands inside the rewrite after `"w"` has emptied the file; 36→21, 38→9, 39→3 lines left (refresh; ±1 line between runs).** 40+ lines: parsing stops at ~42, so everything older is deleted and the log never grows past ~45 (the 100-session cap is never reached). The interrupted write also leaves its file handle unclosed. | Append-only log (one `io.write` per commit). Parse in chunks across refresh calls, like the QR job. Never rewrite the main log. **Fixed in the core:** append-only `flights.csv` plus checkpoint and recovery; chunked reading comes with the LOG screen. |
+| B2 | **High** **[src] [rig]** | `rfmdRate` maps the ELRS `RFMD` index to Hz using the 3.x enum, and index 10+ is wrong even for 3.x (10 is D250, not 1000 Hz). ELRS 4.x renumbered completely: 900 MHz = 0–11, 2.4 GHz = 20–36, dual = 100–101. | A 4.x 2.4 GHz 500 Hz link shows "29 Hz". The logged rate column is wrong. | Version-aware table (§9). RFMD ≥ 20 implies 4.x; values below 20 are read as 3.x, since the TX15 Max's 2.4 GHz module never sends a 4.x value below 20. **Fixed in the core** (`core/link.lua`). |
+| B3 | Medium **[rig]** | Session close (~30 s), STAT switch (~5 s) and "forget" timers count *calls*, not time. Rig: the "30 s" close took 9 s at 33 Hz refresh, 15 s at 20 Hz, 30 s at 10 Hz | Real durations change with refresh rate: visible vs background, in menus, F4 vs H7 | Use `getTime()` timestamps. **Fixed in the core:** every timer uses `getTime()`; a rig test flies the same pack at 33 Hz and 10 Hz. |
+| B4 | Medium **[rig]** | Cell auto-detect accepts at most 4.25 V/cell | Full LiHV 5S (21.75 V) is detected as 6S and 6S (26.1 V) as 7S. The wrong count sticks for the flight, so per-cell values and alerts are wrong. 1S, 2S, 3S and 4S LiHV stay undetected (0 cells, PRE says CHECK) until the pack sags below 4.25 V/cell. | Per-model `Cells` option (0 = auto). Smarter auto-detect: 4.35 V upper bound, lock on the first stable reading. **Fixed in the core:** 4.40 V/cell bound (LiHV plus tolerance), decided at rest and locked per pack. |
+| B5 | Medium **[rig]** | Log rows carry no model name | All quads mix in one list; you can't review one craft | Add a model column (`model.getInfo().name`). **Fixed in the core.** |
 | B6 | Low **[rig]** | `ACCENT` is an undefined global in the QR-building view | nil colour (cosmetic) | Use `wgt.options.AccentColor` |
 | B7 | Low | RSSI thresholds tuned for 250 Hz LoRa (-108 dBm) | Wrong margin at 500 Hz (-105) or 900 MHz 50 Hz (-120) | Margin-based alerts (Phase 4) |
 | B8 | Low **[rig]** | `gps_last.txt` is rewritten every 2 s while a fix exists (30 truncating rewrites per minute in the rig) | ~1,800 small writes per hour to onboard flash/SD | Save on movement > N m, every 10–15 s, and always on link loss and disarm |
 | B9 | Low | README links a missing `CHANGELOG.md`; repo ships `docs/.DS_Store` | Housekeeping | Add the changelog, delete the file |
-| B10 | Medium **[src] [rig]** | Betaflight marks a disarmed quad with `*` (ready), `!` (arming blocked) or `?` (GPS rescue not ready) after the mode name. Upstream only knows `*` and `!` | A disarmed GPS quad waiting for satellites (`AIR?`, `ANGL?`) counts as armed: a session opens and bench time is logged as flight time | Treat any of `*`, `!`, `?` as disarmed; treat `!FS!` (failsafe) as still armed |
+| B10 | Medium **[src] [rig]** | Betaflight marks a disarmed quad with `*` (ready), `!` (arming blocked) or `?` (GPS rescue not ready) after the mode name. Upstream only knows `*` and `!` | A disarmed GPS quad waiting for satellites (`AIR?`, `ANGL?`) counts as armed: a session opens and bench time is logged as flight time | Treat any of `*`, `!`, `?` as disarmed; `!FS!` (failsafe) keeps the current state. **Fixed in the core**, including a stale `FM` after a battery swap. |
 
 ---
 
@@ -196,13 +196,18 @@ The canvas is 480×320.
 ### Phase 0: verification rig (no radio needed)
 
 **Status 2026-12-14:** rig built (`tests/rig/`, `docs/TESTING.md`), upstream bugs
-reproduced (§5). Still open: 3.0 profile runs, 1,000-line and corrupted-log scenarios,
-Companion simulator checks.
+reproduced (§5). Scenario tests for the new core are in `tests/core_test.lua`
+(connect, arm, flight, swap, link loss, GPS, a 5,000-row log, damaged files).
+Still open: 3.0 profile runs, Companion simulator checks.
+
+Phases 1–3 below were written for porting upstream. They are superseded by the
+rewrite (D2) and its build order (D33: core, then screens, then alerts); the
+TX16S/MK3 items no longer apply (D1).
 
 - Install desktop Lua 5.3. Add a hook that mirrors EdgeTX: count every 200
   instructions, fail after 101, and run LVGL callbacks under the same counter
   the way `callRefs()` does.
-- Extend `tests/edgetx_widget_harness.lua` with:
+- Extend the rig's tests (originally `tests/edgetx_widget_harness.lua`) with:
   - 480×320 and radio id `tx15` on fw 2.12.6 / 3.0;
   - scripted telemetry scenarios: connect, arm, flight, disarm, battery swap, link loss, GPS on/off;
   - generated logs of 100 and 1,000 lines plus corrupted lines;
@@ -296,6 +301,14 @@ Companion simulator checks.
 
 ELRS reports `RFMD` = `enum_rate` **[src]**. Sensitivity (dBm) is the receiver's
 expected minimum, taken from the LR1121/SX1280/SX127x tables in `common.cpp`.
+Implemented in `EdgeDeck/core/link.lua`.
+
+4.x values missing below (4, 8, 9, 20, 22, 25, 26) are defined in the enum but
+no radio chip offers them in 4.1.0, so they have no sensitivity; EdgeDeck shows
+their name and no margin. For 3.x, rates that exist on both bands use the
+2.4 GHz sensitivity (50 Hz: -115, not 900 MHz's -120); 900-only rates use the
+900 MHz value (25 Hz -123, 100 Hz -117, 200 Hz -112, D50 -112, 200 Full -111,
+FSK 900 -101). Other 3.x rates match the 4.x values for the same mode.
 
 **ELRS 4.x** (4.1.0):
 

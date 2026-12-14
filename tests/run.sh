@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Run EdgeDeck's desktop tests with Lua 5.3 (the Lua version EdgeTX uses).
 #
-#   tests/run.sh                    run the default suite
+#   tests/run.sh                    run the default suite (core_test)
 #   tests/run.sh confirm_upstream   run tests/confirm_upstream.lua
 #
 # Lua is looked up in this order: $LUA, .tools/lua53/lua53.exe (Windows,
@@ -32,5 +32,5 @@ esac
 if [ $# -gt 0 ]; then
   for t in "$@"; do "$LUA" "tests/$t.lua"; done
 else
-  "$LUA" tests/edgetx_widget_harness.lua
+  "$LUA" tests/core_test.lua
 fi

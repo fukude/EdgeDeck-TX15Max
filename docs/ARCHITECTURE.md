@@ -1,11 +1,14 @@
 # EdgeDeck TX15 Max: architecture
 
-**Status: planned.** This describes the TX15 Max rewrite. The code in `EdgeDeck/`
-is still upstream's until the rewrite lands; upstream's own technical notes are
-kept in [`upstream/README_technical.md`](upstream/README_technical.md).
+**Status: core built (2026-12-14).** Sensors, arm detection, pack sessions, the
+log file and crash recovery are in `EdgeDeck/core/` and pass the rig's scenario
+tests; `main.lua` shows a temporary preview screen. Screens and alerts are
+still planned. Nothing has run on a radio or in the simulator yet. Upstream's
+code is frozen in `tests/upstream/EdgeDeck/` for the bug report, and its own
+technical notes are in [`upstream/README_technical.md`](upstream/README_technical.md).
 User-facing behaviour comes from [`DECISIONS.md`](DECISIONS.md) (decision IDs
 like D7 below). Internal structure is open to change as the rewrite meets the
-test rig and then the radio.
+simulator and then the radio.
 
 ## Constraints
 
@@ -59,20 +62,70 @@ Measured or read from source, not assumed. Details and sources are in
 ## Module layout
 
 All under `/WIDGETS/EdgeDeck/`. `main.lua` loads the others once with
-`loadScript()`.
+`loadScript()`, the first time a widget instance is created. Built modules are
+marked ✓.
 
 | Module | Job |
 | --- | --- |
-| `main.lua` | Widget entry: options, `create`/`update`/`refresh`/`background`, the tick. |
-| `sensors.lua` | Resolves telemetry sensor IDs once with `getFieldInfo()` (re-resolved on link-up and every 10 s while missing), then reads by ID. One snapshot per 200 ms tick instead of name lookups per label. |
-| `link.lua` | ELRS `RFMD` → packet rate and receiver sensitivity, for ELRS 3.x and 4.x (RFMD ≥ 20 means 4.x 2.4 GHz). Signal margin = RSSI − sensitivity. |
-| `pack.lua` | LiHV-aware cell detection at connect, locked per pack (D11); 2 s voltage average; warning/critical state per model thresholds (D12). |
-| `session.lua` | Arm state (D21: FM markers `*` `!` `?` = disarmed, `!FS!` = failsafe while armed; then the per-model arm switch; then current > 1 A), pack session start/end (D8, D16), per-pack min/max trackers, checkpoint on disarm. |
-| `logstore.lua` | `flights.csv` append, checkpoint file, crash recovery at boot, newest-first reader that reads the file backwards in chunks. |
+| `main.lua` ✓ | Widget entry: options, `create`/`update`/`refresh`/`background`, the tick. One app per Lua state, shared by all EdgeDeck instances, so two instances never sample or log twice. For now also the temporary preview screen. |
+| `core/sensors.lua` ✓ | Resolves telemetry sensor IDs once with `getFieldInfo()` (re-resolved on link-up and every 10 s while missing), then reads by ID. One snapshot per 200 ms tick. |
+| `core/link.lua` ✓ | ELRS `RFMD` → packet rate name and receiver sensitivity, for ELRS 3.x and 4.x. Signal margin = RSSI − sensitivity. |
+| `core/pack.lua` ✓ | LiHV-aware cell count (D11); 2 s voltage average; per-cell thresholds (D12). |
+| `core/session.lua` ✓ | Arm state (D21), pack start/end (D8, D16), per-pack trackers for the log columns (D14), checkpoints. |
+| `core/logstore.lua` ✓ | `flights.csv` append, checkpoint files, recovery at start-up. The newest-first reader comes with the LOG screen. |
 | `alerts.lua` | Alert evaluation with hysteresis, repeat timing, mute and alert modes (D13), delivery through `playHaptic`/`playTone`/`playNumber`. |
-| `jobs.lua` | Cooperative jobs (log indexing, QR, recovery) that do bounded work per call, sized by `getUsage()` feedback. |
+| `jobs.lua` | Cooperative jobs (log indexing, QR) that do bounded work per call, sized by `getUsage()` feedback. |
 | `ui/*.lua` | Screen shell (tabs, header with model, radio battery, clock) and the four screens FLY, BAT, LOG, GPS (D9, D24). |
 | `qrgen.lua` | Incremental QR generator from upstream (GPS screen). |
+
+## How the core behaves
+
+Details that go beyond the decisions, settled while building the core. Each is
+covered by a test in `tests/core_test.lua`.
+
+- **Link up** means `getRSSI() > 0`. ELRS keeps sending link statistics after
+  it loses the receiver, but with LQ 0, and EdgeTX then stops "streaming":
+  every telemetry value reads 0 until the link returns. The logged LQ is read
+  from `RQly` (`getRSSI()` caps at 99).
+- **Stale values after a reconnect.** When the link returns, EdgeTX still holds
+  each sensor's last value until a new one arrives, so right after a battery
+  swap the voltage and `FM` can still be the old pack's (`FM` = "ACRO" after a
+  crash would read as armed). Battery readings (voltage, current, capacity:
+  one CRSF frame) are used only after `getSourceValue()` reports a fresh
+  voltage since link-up; `FM` likewise. Without `getSourceValue()`, a 3 s
+  settle time is used instead.
+- **Pack start and swaps.** A pack is created at link-up and logged only if it
+  is armed at least once. When the link returns within 20 s, the first second
+  of fresh voltage decides: at least 0.15 V/cell above the last resting
+  voltage (0.30 V/cell if the link was lost under load), or more cells than
+  before, means a new pack; otherwise it is the same pack.
+- **Voltages in the log.** Start: the resting 2 s average just before the first
+  arm. Lowest: the lowest 2 s average while armed. End: the 2 s average once
+  the quad has rested 3 s after its last disarm; empty if it never rested.
+- **Capacity** (`Capa`) restarts at 0 when the flight controller reboots, for
+  example when the same pack is unplugged and plugged back. A drop of more
+  than 5 mAh is treated as a reboot and the earlier count is carried over.
+- **Arm detection fallbacks.** `!FS!` keeps the current state (armed stays
+  armed, disarmed stays disarmed) and counts one failsafe if armed. Current
+  above 1 A arms after 0.4 s; below 0.5 A for 3 s disarms.
+- **Link lost while armed** counts a link drop and pauses the armed timer. If
+  the link returns and the quad is still armed, the gap is counted as armed
+  time; if it returns disarmed, or never, armed time ends at the loss.
+- **Checkpoints** are written at the first arm, after every disarm, and when
+  the link is lost while armed. Recovery runs once, at the first tick after
+  EdgeDeck starts. If the radio is switched off mid-flight, the recovered row
+  has that flight's arm but not its armed time.
+- **Model change** (a new widget instance on another model): the previous
+  model's pack is logged immediately and sensor IDs are resolved again.
+- **Errors.** An error in the core stops EdgeDeck's own work once and shows the
+  message; EdgeTX does not disable the widget, and logged rows stay on the
+  card. An error while drawing the screen is shown once and logging carries
+  on. `pcall` is used only at these two boundaries, and after an error nothing
+  more runs in that call (a swallowed `CPU limit` cannot run on unchecked).
+- **Cost.** With the full scenario suite, the most expensive single call is
+  about 1,500 instructions (limit 20,200, ceiling 10,000). File operations are
+  C calls and cost almost nothing in instructions; appending reads only the
+  last 2 KB of `flights.csv`, whatever its size.
 
 ## The tick
 
@@ -93,12 +146,35 @@ and only updated after that.
 | Path | Written | Content |
 | --- | --- | --- |
 | `/LOGS/EdgeDeck/flights.csv` | one append per finished pack | Header row, then one row per pack (D14). First column is the row format version. |
-| `/LOGS/EdgeDeck/current.csv` | rewritten after each disarm | The open pack's row so far. Appended to `flights.csv` at the next boot if the radio was switched off before the pack ended. |
-| `/LOGS/EdgeDeck/gps-<model>.txt` | on moving > 20 m, at most every 15 s, and on link loss or disarm | Last known position for that quad. Written as `.new`, old file deleted, then renamed, so a power cut leaves one of the two intact. |
+| `/LOGS/EdgeDeck/current.csv` | at the first arm, after each disarm, on link loss while armed | The open pack's row so far. Appended to `flights.csv` at the next start if the radio was switched off before the pack ended. |
+| `/LOGS/EdgeDeck/current.tmp` | just before `current.csv` | The new checkpoint, written in full, then `current.csv` is deleted and this file renamed. A power cut always leaves one complete checkpoint; recovery prefers this file when it is complete. |
+| `/LOGS/EdgeDeck/gps-<model>.txt` | (with the GPS screen) on moving > 20 m, at most every 15 s, and on link loss or disarm | Last known position for that quad. Written as `.new`, old file deleted, then renamed, so a power cut leaves one of the two intact. |
 
 A row is identified by its start date, start time and model. Recovery checks the
 end of `flights.csv` for that combination before appending, so a power cut
 between "append row" and "delete checkpoint" cannot duplicate a row.
+
+### `flights.csv` columns (format 1)
+
+Empty means "not measured" (no such sensor, or never in that state). Lowest /
+highest values are taken while armed with the link up.
+
+| Column | Meaning |
+| --- | --- |
+| `fmt` | Row format version, `1`. |
+| `date`, `time` | Radio clock at the pack's first arm (`YYYY-MM-DD`, `HH:MM:SS`). Date empty if the clock is unset (year before 2025, D32). |
+| `model` | EdgeTX model name (commas and quotes replaced by spaces). |
+| `cells` | Cell count: detected at rest, or the model's `Cells` setting. |
+| `armed_s`, `arms` | Total armed seconds and number of arms on this pack. |
+| `mah` | Capacity used (Betaflight `Capa`), carried over flight-controller reboots. |
+| `vcell_start`, `vcell_min`, `vcell_end` | Volts per cell: at rest before the first arm, lowest 2 s average under load, at rest after the last disarm. |
+| `amps_max`, `amps_avg` | Current while armed. |
+| `lq_min_pct`, `rssi_min_dbm`, `margin_min_db` | Lowest LQ, RSSI (better antenna) and signal margin. |
+| `link_drops`, `failsafes` | Links lost while armed; entries into Betaflight failsafe (`!FS!`). Failsafes empty without an `FM` sensor. |
+| `rate`, `tpwr_max_mw` | Last ELRS packet rate (for example `500Hz`, `F1000`); highest TX power. |
+| `pack`, `note` | Pack number and note from the BAT screen (comes with the screens). |
+| `lat`, `lon` | Home: position at the first armed GPS fix, 6 decimals. |
+| `alt_max_m`, `speed_max_kmh`, `dist_max_m` | Highest GPS altitude as Betaflight reports it, highest ground speed, farthest distance from home. |
 
 Open: whether the TX15 keeps its clock while switched off (no source found yet).
 If it can lose the time, rows need a fallback so they still sort correctly.

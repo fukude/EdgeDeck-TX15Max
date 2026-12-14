@@ -2,7 +2,7 @@
 -- It validates registration, first refresh, all tab builds, callback count,
 -- named sparkline updates, and the one-shot safe-mode fallback.
 
-local MAIN = "EdgeDeck/main.lua"
+local MAIN = "tests/upstream/EdgeDeck/main.lua"
 
 local function options()
   return {

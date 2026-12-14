@@ -8,7 +8,7 @@ package.path = "tests/?.lua;" .. package.path
 local edgetx = require("rig.edgetx")
 local cpu = require("rig.cpu")
 
-local MAIN = arg and arg[1] or "EdgeDeck/main.lua"
+local MAIN = arg and arg[1] or "tests/upstream/EdgeDeck/main.lua"
 local LOG = "/WIDGETS/EdgeDeck/sessions.log"
 local GPSF = "/WIDGETS/EdgeDeck/gps_last.txt"
 
@@ -20,7 +20,8 @@ end
 
 local function boot(o)
   o = o or {}
-  local rt = edgetx.new({ profile = o.profile or "tx15", fullScreen = o.fullScreen })
+  local rt = edgetx.new({ profile = o.profile or "tx15", fullScreen = o.fullScreen,
+                          root = "tests/upstream/EdgeDeck/" })
   if o.seed then o.seed(rt) end
   rt.load(MAIN)
   rt.create(options())

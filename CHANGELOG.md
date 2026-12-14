@@ -6,10 +6,29 @@ upstream EdgeDeck at commit `c3ebdc0` (V0.1 plus TX16S MK3 support).
 
 ## [Unreleased]
 
-The widget code in `EdgeDeck/` is still upstream's, unchanged. Everything below
-is groundwork for the TX15 Max rewrite.
+The TX15 Max rewrite is under way: the logging core is built and rig-tested;
+the screens and alerts are not built yet. Nothing has run on a radio.
 
 ### Added
+- Logging core (`EdgeDeck/core/`): telemetry snapshot every 200 ms
+  (`sensors.lua`), ELRS 3.x and 4.x packet rates with receiver sensitivity and
+  signal margin (`link.lua`), LiHV-aware cell count and 2 s voltage average
+  (`pack.lua`), arm detection and one log row per battery pack (`session.lua`),
+  append-only `/LOGS/EdgeDeck/flights.csv` with checkpoint and recovery after
+  the radio is switched off mid-pack (`logstore.lua`). Behaviour details:
+  `docs/ARCHITECTURE.md`, "How the core behaves".
+- New `EdgeDeck/main.lua`: settings in their final order, one shared app for
+  all EdgeDeck instances, and a temporary preview screen (link, arm state,
+  pack, log status). In a zone smaller than the screen it asks for the App
+  mode layout.
+- `tests/core_test.lua` (the default suite): 34 scenario tests through whole
+  flights, battery swaps, crashes, failsafes, link losses, model changes,
+  power cuts at every step of a log write, a damaged log, an unset clock, SD
+  errors and a 5,000-row log, each under the instruction limit. Nine planted
+  bugs were each caught by at least one test.
+- `flights.csv` column reference in `docs/ARCHITECTURE.md`, and
+  `examples/flights.example.csv` generated on the rig (made-up positions).
+  Upstream's example files moved to `tests/upstream/examples/`.
 - Desktop test rig (`tests/rig/`, `tests/run.sh`): runs the widget on Lua 5.3
   under EdgeTX's exact per-call instruction limit, with a simulated SD card,
   telemetry, clock and LVGL. See `docs/TESTING.md`.
@@ -29,10 +48,29 @@ is groundwork for the TX15 Max rewrite.
 - README rewritten for the TX15 Max edition. Upstream's technical README moved
   to `docs/upstream/README_technical.md`.
 - CONTRIBUTING and SECURITY updated for this fork.
+- **Widget settings changed completely** (new names and order). EdgeTX stores
+  settings by position, so re-enter them after installing this version.
+- Logs moved from `/WIDGETS/EdgeDeck/sessions.log` to
+  `/LOGS/EdgeDeck/flights.csv` (CSV, one row per pack, with the model name).
+  Upstream's `sessions.log` is not read or changed.
+- Upstream's widget and its contract tests moved to `tests/upstream/` (frozen,
+  for the bug report); `tests/edgetx_widget_harness.lua` is now
+  `tests/upstream_harness.lua`.
+- Test rig closer to the radio: unknown sources and all telemetry while the
+  link is down read 0, `getRSSI()`, `getSourceValue()` with freshness,
+  `getSwitchValue()`, real widget option type numbers, float32 GPS
+  coordinates, restart with the same SD card later in the day. Widget code is
+  recognised by chunk name instead of folder name. Upstream's report was
+  regenerated with it; its conclusions are unchanged.
 
 ### Fixed
 - Documentation: Betaflight has no `crsf_telemetry_mode` setting. The `FM`
   sensor is sent by default; the setting to check is `telemetry_disabled_mode`.
+- Upstream bugs fixed by the new core (rig-tested): log rewritten and truncated
+  on the first disarm after power-on (B1), wrong ELRS packet rates (B2), timers
+  that counted calls instead of time (B3), fully charged LiHV packs not
+  detected (B4), no model name in the log (B5), disarmed quads with Betaflight's
+  `?` marker counted as armed (B10).
 
 ### Removed
 - `docs/.DS_Store`.

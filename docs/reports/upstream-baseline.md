@@ -1,7 +1,9 @@
 # Upstream EdgeDeck on a simulated TX15 (480x320, EdgeTX 2.12.6)
 
 Generated 2026-12-14 with `tests/run.sh confirm_upstream` against the unmodified
-upstream widget (commit c3ebdc0). Re-run it to reproduce.
+upstream widget (commit c3ebdc0), frozen in `tests/upstream/EdgeDeck/`. Re-run it to
+reproduce. Instruction counts past the limit vary slightly between runs (Lua's
+table order is randomised per run).
 
 Budget: EdgeTX raises CPU limit at 20200 instructions per call; design target 10000.
 
@@ -9,26 +11,26 @@ Budget: EdgeTX raises CPU limit at 20200 instructions per call; design target 10
 
 | lines before | call | instructions | CPU limit hit | lines after | expected | widget disabled |
 | ---: | --- | ---: | --- | ---: | ---: | --- |
-| 0 | refresh | 5715 | false | 1 | 1 | no |
-| 10 | refresh | 11079 | false | 11 | 11 | no |
-| 25 | refresh | 19591 | false | 26 | 26 | no |
-| 30 | refresh | 22932 | true | 31 | 31 | no |
-| 36 | refresh | 24731 | true | 22 | 37 | no |
-| 38 | refresh | 24731 | true | 10 | 39 | no |
-| 39 | refresh | 24731 | true | 3 | 40 | no |
-| 45 | refresh | 31037 | true | 45 | 46 | no |
-| 100 | refresh | 30686 | true | 43 | 101 | no |
-| 0 | background | 3277 | false | 1 | 1 | no |
-| 10 | background | 8641 | false | 11 | 11 | no |
-| 25 | background | 17153 | false | 26 | 26 | no |
-| 30 | background | 20045 | false | 31 | 31 | no |
-| 36 | background | 22448 | true | 23 | 37 | no |
-| 38 | background | 22448 | true | 12 | 39 | no |
-| 39 | background | 22448 | true | 5 | 40 | no |
+| 0 | refresh | 5814 | false | 1 | 1 | no |
+| 10 | refresh | 11178 | false | 11 | 11 | no |
+| 25 | refresh | 19690 | false | 26 | 26 | no |
+| 30 | refresh | 23089 | true | 31 | 31 | no |
+| 36 | refresh | 24798 | true | 21 | 37 | no |
+| 38 | refresh | 24798 | true | 9 | 39 | no |
+| 39 | refresh | 24798 | true | 3 | 40 | no |
+| 45 | refresh | 31104 | true | 45 | 46 | no |
+| 100 | refresh | 30594 | true | 42 | 101 | no |
+| 0 | background | 3376 | false | 1 | 1 | no |
+| 10 | background | 8740 | false | 11 | 11 | no |
+| 25 | background | 17252 | false | 26 | 26 | no |
+| 30 | background | 20144 | false | 31 | 31 | no |
+| 36 | background | 22515 | true | 23 | 37 | no |
+| 38 | background | 22515 | true | 11 | 39 | no |
+| 39 | background | 22515 | true | 5 | 40 | no |
 | 45 | background | 21065 | true | 45 | 46 | no |
-| 100 | background | 28403 | true | 43 | 101 | no |
+| 100 | background | 28470 | true | 43 | 101 | no |
 
-Second disarm in the same session, log already loaded: 9106 instructions, limit hit: false.
+Second disarm in the same session, log already loaded: 9123 instructions, limit hit: false.
 
 ## B2: RFMD to packet rate
 
@@ -96,12 +98,12 @@ Truncating rewrites of gps_last.txt in 60 s: 30
 
 | tab | rebuild call | steady refresh (max over 10 s) | LVGL objects |
 | --- | ---: | ---: | ---: |
-| PRE | 6287 | 5043 | 37 |
-| FLY | 7016 | 4536 | 77 |
-| STAT | 5362 | 3606 | 45 |
-| LOG (100 lines) | 14909 | 4035 | 90 |
-| GPS | 4983 | 3868 | 32 |
+| PRE | 6315 | 5071 | 37 |
+| FLY | 7030 | 4550 | 77 |
+| STAT | 5376 | 3620 | 45 |
+| LOG (100 lines) | 14923 | 4049 | 90 |
+| GPS | 5011 | 3896 | 32 |
 
-Zone widget (not full screen), steady refresh max: 7937 instructions.
+Zone widget (not full screen), steady refresh max: 8176 instructions.
 
-GPS QR: toggle 4233 instructions; generation took 182 frames, max 9347 per frame; limit hits 0.
+GPS QR: toggle 4233 instructions; generation took 182 frames, max 9361 per frame; limit hits 0.

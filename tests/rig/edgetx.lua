@@ -24,6 +24,17 @@ M.profiles = {
   mk3   = { w = 800, h = 480, radio = "tx16smk3", fw = { 2, 12, 6 } },
 }
 
+-- Load a widget source file. Its chunk name starts with "@widget/", which is
+-- how rig/cpu.lua tells widget code (counted) from rig and test code (not
+-- counted), wherever the repository is checked out.
+function M.loadWidgetFile(path, env)
+  local f = io.open(path, "rb")
+  if not f then return nil, "cannot open " .. path end
+  local src = f:read("a")
+  f:close()
+  return load(src, "@widget/" .. path, "t", env)
+end
+
 -- Round to the radio's number types.
 function M.f32(x)
   if math.type(x) ~= "float" then return x end
@@ -335,8 +346,10 @@ function M.new(opts)
     disabled = false,
   }
 
-  local clock = { cs = 0, epoch = os.time({ year = 2026, month = 6, day = 14,
-                                            hour = 10, min = 0, sec = 0 }) }
+  -- getTime() counts from power-on; the RTC date comes from `epoch`
+  -- (seconds), so a reboot test can start a new runtime later in the day.
+  local clock = { cs = 0, epoch = opts.epoch or os.time({ year = 2026, month = 6, day = 14,
+                                                          hour = 10, min = 0, sec = 0 }) }
   function clock.dateTime()
     local t = os.date("*t", clock.epoch + clock.cs // 100)
     return { year = t.year, mon = t.month, day = t.day,
@@ -347,20 +360,55 @@ function M.new(opts)
   function rt.now() return clock.cs end
 
   -- telemetry
+  --
+  -- A sensor, once set, stays defined (EdgeTX keeps discovered sensors in the
+  -- model). Values follow radio/src/lua/api_general.cpp (v2.12.6):
+  --   * getValue() returns 0 for unknown sources, and 0 for every telemetry
+  --     source while telemetry is not streaming.
+  --   * Streaming means the last CRSF link-statistics frame had a non-zero
+  --     uplink LQ (telemetry/crossfire.cpp). ELRS keeps sending link stats
+  --     with LQ 0 after the receiver is lost, so tests model "link lost" and
+  --     "quad unplugged" as RQly = 0.
+  --   * After the link returns, a sensor keeps its old value until the next
+  --     frame for it arrives; getSourceValue() reports that through isFresh.
+  -- Pass `false` to remove a sensor; setSensors() marks values as updated.
   local ids, nextId = {}, 200
+  local updated = {}
+  rt.switches = {}
   function rt.setSensors(t)
     for k, v in pairs(t) do
       if v == false then rt.sensors[k] = nil
       else
         if ids[k] == nil then ids[k] = nextId; nextId = nextId + 1 end
         rt.sensors[k] = v
+        updated[k] = clock.cs
       end
     end
+  end
+  function rt.streaming()
+    local q = rt.sensors.RQly
+    if q == nil then return next(rt.sensors) ~= nil end
+    return type(q) == "number" and q > 0
   end
   local function sensorValue(name)
     local v = rt.sensors[name]
     if type(v) == "number" then return M.f32(v) end
+    if type(v) == "table" then      -- GPS lat/lon arrive as float32 too
+      local t = {}
+      for k, x in pairs(v) do t[k] = M.f32(x) end
+      return t
+    end
     return v
+  end
+  local function nameOf(src)
+    if type(src) == "number" then
+      for name, id in pairs(ids) do
+        if id == src and rt.sensors[name] ~= nil then return name end
+      end
+      return nil
+    end
+    if rt.sensors[src] ~= nil then return src end
+    return nil
   end
 
   local env = {
@@ -384,7 +432,10 @@ function M.new(opts)
   for k, v in pairs({ LEFT = 0, RIGHT = 0x0400, CENTER = 0x0200, VCENTER = 0x0800,
                       BOLD = 0x8000, SMLSIZE = 0x0100, MIDSIZE = 0x0300, DBLSIZE = 0x0400,
                       XXLSIZE = 0x0500, XXSIZE = 0x0600, TINSIZE = 0x0200, SHADOWED = 0x0040,
-                      BLINK = 0x1000, INVERS = 0x2000, COLOR = 1, VALUE = 2,
+                      BLINK = 0x1000, INVERS = 0x2000,
+                      -- widget option types (gui/colorlcd/mainview/widget.h)
+                      VALUE = 0, SOURCE = 1, BOOL = 2, STRING = 3, TIMER = 5,
+                      SWITCH = 6, COLOR = 7, SLIDER = 9, CHOICE = 10, FILE = 11,
                       WHITE = 0xFFFFFF, BLACK = 0, RED = 0xFF0000, GREEN = 0x00FF00,
                       YELLOW = 0xFFFF00, GREY = 0x808080,
                       COLOR_THEME_PRIMARY1 = 0x100, COLOR_THEME_PRIMARY2 = 0x101,
@@ -420,15 +471,29 @@ function M.new(opts)
     return { id = ids[name], name = name, desc = name, unit = 0 }
   end
   env.getValue = function(src)
-    if type(src) == "number" then
-      for name, id in pairs(ids) do
-        if id == src then return sensorValue(name) end
-      end
-      return nil
-    end
     if src == "tx-voltage" then return M.f32(rt.txVoltage or 7.9) end
-    if rt.sensors[src] ~= nil then return sensorValue(src) end
-    return nil
+    local name = nameOf(src)
+    if name == nil or not rt.streaming() then return 0 end
+    return sensorValue(name)
+  end
+  env.getSourceValue = function(src)
+    if src == "tx-voltage" then return M.f32(rt.txVoltage or 7.9), true, true end
+    local name = nameOf(src)
+    if name == nil then return nil end
+    local age = clock.cs - (updated[name] or -10000)
+    return sensorValue(name), age <= 500, age <= 32
+  end
+  env.getRSSI = function()
+    if not rt.streaming() then return 0, 45, 42 end
+    return math.min(99, math.tointeger(rt.sensors.RQly or 0) or 0), 45, 42
+  end
+  -- Switch positions by index; index 0 (SWSRC_NONE) reads as on, as in EdgeTX.
+  env.getSwitchValue = function(idx)
+    if idx == 0 then return true end
+    return rt.switches[idx] == true
+  end
+  env.getSwitchIndex = function(name)
+    return rt.switchIndex and rt.switchIndex[name] or nil
   end
   env.model = {
     getInfo = function() return { name = rt.modelName } end,
@@ -447,10 +512,15 @@ function M.new(opts)
   env.io = makeIo(rt.fs)
   for k, v in pairs(makeFsGlobals(rt.fs, clock)) do env[k] = v end
   env.lvgl = makeLvgl(rt)
+  -- /WIDGETS/EdgeDeck/<name> on the radio is <root><name> in the repo. As on
+  -- the radio, the extension is optional and ".luac" falls back to ".lua".
+  local root = opts.root or "EdgeDeck/"
   env.loadScript = function(path, mode, scriptEnv)
     local name = string.match(norm(path), "^/WIDGETS/EdgeDeck/(.+)$")
     if not name then return nil, "not found" end
-    return loadfile("EdgeDeck/" .. name, "bt", scriptEnv or env)
+    name = string.gsub(name, "%.luac$", ".lua")
+    if not string.find(name, "%.lua$") then name = name .. ".lua" end
+    return M.loadWidgetFile(root .. name, scriptEnv or env)
   end
   rt.env = env
 
@@ -471,7 +541,7 @@ function M.new(opts)
   end
 
   function rt.load(path)
-    local chunk, err = loadfile(path or "EdgeDeck/main.lua", "t", env)
+    local chunk, err = M.loadWidgetFile(path or (root .. "main.lua"), env)
     assert(chunk, err)
     local rec = cpu.run(chunk)
     assert(rec.ok, "widget chunk failed: " .. tostring(rec.err))

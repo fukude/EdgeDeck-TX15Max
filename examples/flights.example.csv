@@ -1,0 +1,5 @@
+fmt,date,time,model,cells,armed_s,arms,mah,vcell_start,vcell_min,vcell_end,amps_max,amps_avg,lq_min_pct,rssi_min_dbm,margin_min_db,link_drops,failsafes,rate,tpwr_max_mw,pack,note,lat,lon,alt_max_m,speed_max_kmh,dist_max_m
+1,2026-06-14,17:02:08,BabyApe,4,165,2,1485,4.35,3.36,3.66,18.0,18.0,71,-89,16,0,0,500Hz,250,,,50.000004,10.000000,29,62,741
+1,2026-06-14,17:05:36,BabyApe,4,60,1,539,4.34,3.79,,18.0,18.0,71,-89,16,1,0,500Hz,250,,,50.000004,10.000000,29,62,269
+1,2026-06-14,17:32:06,Meteor75,1,140,1,,4.33,3.35,3.70,,,71,-89,19,0,0,250Hz,100,,,,,,,
+1,2026-06-14,17:52:06,Air65,1,112,1,111,4.35,3.61,3.90,3.5,3.5,71,-89,15,0,1,F1000,50,,,,,,,
