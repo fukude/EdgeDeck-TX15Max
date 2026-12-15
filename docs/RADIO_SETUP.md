@@ -151,6 +151,14 @@ How to enter them in EdgeTX 2.12 (`model_mixes.cpp`, `mixer_edit.cpp`):
 4. Check in the channel monitor (long-press TELE): CH5 jumps to +100 only with
    SD fully down; CH6 shows −100 / 0 / +100 for SA up / middle / down.
 
+**Roll and yaw swapped?** The model was created while the radio was still on its
+reset channel order, RETA: CH1 then carries the rudder and CH4 the aileron, while
+pitch and throttle are right. Changing the default order later does not change
+existing models (`model_init.cpp`). In **MDL → Mixes**, edit CH1 and set
+**Source** to the input **Ail** (filter **Inputs**), then CH4 to the input
+**Rud**. Do the same on every copy of that model. In the channel monitor, roll
+must move only CH1, pitch CH2, throttle CH3 and yaw CH4.
+
 ExpressLRS sends CH5 as on/off, so SD's middle position must not count as
 armed; the two lines above make sure it cannot. In Betaflight's **Modes** tab,
 with the quad connected and props off:
