@@ -19,8 +19,7 @@ by copying one UF2 file, which brings the bootloader up to date as well
    `tx15-d218bfe.uf2` out of it. The TX15 Max uses the TX15 file.
 2. Charge the radio. Switch it off.
 3. Hold both horizontal trims inward (towards the middle of the radio) and
-   press the power
-   button: the radio starts in its bootloader.
+   press the power button: the radio starts in its bootloader.
 4. Connect it with a USB-A to USB-C cable (not C-to-C). A drive named
    `EDGETX_UF2` appears.
 5. Copy the `.uf2` file onto that drive. The radio's screen shows the progress.
