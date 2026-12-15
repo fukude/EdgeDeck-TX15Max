@@ -52,16 +52,38 @@ anything. That copy is also the way back if something goes wrong.
 1. Back up the drive (above).
 2. Delete everything inside `RADIO/` and `MODELS/` (keep the folders), eject the
    drive and unplug.
-3. Power on. EdgeTX reports that the settings are missing, creates defaults and
-   asks for calibration: sticks centred, then every stick and pot through its
-   full range.
-4. In **SYS → Radio Setup** set the date and time (the log uses them), and the
-   stick mode you fly.
+3. Power on. EdgeTX shows three STORAGE warnings (**Unable to read valid radio
+   settings**, **Missing or bad radio data**, **Storage preparation**; confirm
+   each), creates defaults and asks for calibration:
+   sticks and pots centred, ENTER, then every stick to all corners and both pots
+   end to end, ENTER.
+4. Long-press **SYS** for **Radio Setup** and set:
+   - **Date** and **Time** (the log uses them);
+   - **Mode**: the reset sets Mode 1 (official EdgeTX builds have no other
+     default). Most FPV pilots fly Mode 2, throttle on the left stick;
+   - **Default channel order**: the reset sets RETA. Betaflight expects **AETR**.
+     New models take their stick channels from this setting, so set it before
+     creating models.
 5. Optional: compare the new `RADIO/radio.yml` with the backup's, and put back
    any hardware setting the factory had set differently (switch types, pots,
    internal module).
 
 Sounds, scripts and themes on the drive stay as they are.
+
+**Keys in EdgeTX 2.12** (defaults, from `datastructs_radio.cpp`): **MDL** opens
+Model Setup (PAGE keys move through its tabs: Mixes, Outputs, Telemetry …),
+long **MDL** opens Manage Models, **SYS** opens Tools (ExpressLRS is there), long
+**SYS** opens Radio Setup, **TELE** opens Screen 1's setup, long **TELE** opens
+the channel monitor. The EdgeTX button at the top left opens the quick menu with
+all of these.
+
+**ExpressLRS versions must match.** The first number of the version (3.x, 4.x)
+has to be the same on the radio's module and on every receiver, or they never
+connect. Our TX15 Max came with 4.1.0 on its module; receivers on 3.x need either
+the module moved to 3.5.x or the receivers updated to 4.x. Receivers built into
+a flight controller (SPI receivers, common on whoops) get their ExpressLRS
+version from Betaflight, so check what your Betaflight version supports before
+choosing.
 
 Sections 1–3 are done once per quad; each takes a few minutes.
 
@@ -72,7 +94,7 @@ the model name is what the log shows. One model shared by several quads mixes
 their logs and settings.
 
 1. Finish one quad's model first: name, arm switch, modes, rates.
-2. Press **MDL** to open **Manage Models**. Select that model and choose
+2. Long-press **MDL** to open **Manage Models**. Select that model and choose
    **Duplicate model**. Do this once for each remaining quad.
 3. Rename each copy in **Model Setup → Name** after its quad. Keep names short
    and unique, for example `BabyApe`, `Meteor75`, `Air65`, `TS85`. The name goes
@@ -88,7 +110,7 @@ under the wrong name.
 
 1. Select the quad's model on the radio.
 2. Power the quad (props off) and wait until it connects.
-3. Open **SYS → Tools → ExpressLRS** and set **Model Match** to **On**. The radio
+3. Press **SYS** (Tools), open **ExpressLRS** and set **Model Match** to **On**. The radio
    sends the model's receiver number to the receiver, which stores it.
 4. Repeat for each quad with its own model selected.
 
@@ -120,7 +142,7 @@ leaves mAh columns empty and works from voltage only.
 **Radio side.**
 
 1. Select the quad's model and power the quad (props off).
-2. Open **Model → Telemetry** and press **Discover new**.
+2. Press **MDL**, page to the **Telemetry** tab and press **Discover new**.
 3. Wait about ten seconds until no new sensors appear, then press **Stop**.
 
 You should see at least `RxBt`, `FM`, `1RSS`, `RQly`, `RSNR`, `RFMD` and `TPWR`.
@@ -134,17 +156,18 @@ a GPS or current sensor to a quad.
 
 ## 3. Putting EdgeDeck on the screen
 
-*This describes the TX15 version in development; it is not usable yet.*
+*EdgeDeck is in development: it has run in the EdgeTX 2.12.6 simulator, not
+yet on a radio, and it has no alerts yet.*
 
 EdgeDeck is designed for the full 480×320 screen only.
 
 1. Copy the `EdgeDeck` folder to `/WIDGETS/` on the radio's storage (the onboard
    flash, or the SD card if one is inserted). Copy only that folder.
-2. With the quad's model selected, open the quick menu, choose **UI Setup**, then
-   the first screen, and set **Layout** to **App mode**. App mode gives one widget
-   the whole screen and hides the EdgeTX top bar and trims.
+2. With the quad's model selected, press **TELE** (Screen 1's setup) and set
+   **Layout** to **App mode**. App mode gives one widget the whole screen and
+   hides the EdgeTX top bar and trims.
 3. Choose **EdgeDeck** as that screen's widget.
-4. On the main screen, **long-press** to give EdgeDeck the keys and touch.
+4. On the main screen, hold **ENTER** to give EdgeDeck the keys and touch.
    Hold **RTN** to hand them back to EdgeTX.
 
 Repeat step 2–3 for each model, or set it up once and then duplicate that model.
