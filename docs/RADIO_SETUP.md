@@ -161,6 +161,30 @@ with the quad connected and props off:
 
 Flip each switch and watch the mode light up before saving.
 
+### Binding, and when a receiver will not enter bind mode
+
+The [ExpressLRS binding guide](https://www.expresslrs.org/quick-start/binding/):
+a receiver **flashed with a binding phrase on a version older than 3.4.0 never
+enters bind mode by power cycling**, however often it is tried; from 3.4.0 on it
+does (three times on, LED lit, off within 2 s; a quick double blink means bind
+mode). Our receivers date from the Pocket on 3.1, and the BabyApe ignored the
+power cycles. Ways out, easiest first:
+
+1. **Same phrase on the radio.** If the receivers were flashed with a phrase,
+   flash the TX15's module with that phrase (Configurator, *Binding phrase*
+   field). Every quad then connects without being touched.
+2. **New phrase on the receiver.** Its web page (wait about 60 s with the radio
+   off until the LED blinks fast, join `ExpressLRS RX`, password `expresslrs`,
+   open `http://10.0.0.1`) has a binding phrase field from 3.0 on. Saving it
+   failed on the BabyApe with an error about a missing file, so:
+3. **Reflash the receiver over WiFi** with 3.6.4 and the phrase: build the
+   firmware in the Configurator for the receiver's exact target (the web page
+   shows the device), then upload `firmware.bin` on the web page's update tab.
+   The radio's module gets the same phrase.
+
+From 3.4.0 on, Betaflight 4.5 or newer can also start bind mode (Receiver tab,
+**Bind Receiver**, or `bind_rx` in the CLI).
+
 ### Optional but recommended: ELRS Model Match
 
 Model Match ties each receiver to one model, so a quad only connects when its own
