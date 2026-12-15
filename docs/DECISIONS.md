@@ -192,6 +192,27 @@ other decision.
   opened has every option at 0, which as a colour is black. EdgeDeck reads 0 as
   the default dark red.
 
+## Radio bring-up (2026-12-15)
+
+The TX15 Max arrived with EdgeTX 2.12.2 and ExpressLRS 4.1.0 (2.4 GHz, 333 Hz)
+and no SD card; it uses its 4 GB onboard storage. The old radio was a RadioMaster
+Pocket on ExpressLRS 3.1 with no per-quad models, so every receiver runs 3.x.
+
+- **D44 Firmware and reset**: EdgeTX updated to 2.12.6 (latest stable, UF2) before
+  anything else, then a factory reset (clear `RADIO/` and `MODELS/`). No
+  comparison with the old settings.
+- **D45 ExpressLRS 3.x for now**: the TX15's module goes back from 4.1.0 to
+  **3.6.4**, the newest 3.x, to match the fleet's receivers. ExpressLRS 4 brings
+  more telemetry bandwidth, steadier syncing and better dynamic power, but no
+  claimed range or latency gain, and it would mean reflashing every receiver and,
+  for whoops with receivers built into the flight controller, Betaflight 2026.06.
+  Going below 3.6 would also need the LR1121 chip's own firmware downgraded by
+  hand (ExpressLRS 3.6.0 notes). Revisit when the fleet moves to 4.x.
+- **D46 Switches, same on every quad**: arm on **SD** (CH5; armed only with SD
+  fully down, up and middle are disarmed). Flight modes on **SA** (CH6): up
+  Horizon, middle Angle, down Air (acro with airmode). SA–SD are 3-position
+  switches; SE latches and SF is momentary.
+
 ### Fleet (facts from the user, round 1)
 
 | Quad | Video | GPS | Packs |

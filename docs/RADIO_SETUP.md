@@ -80,10 +80,33 @@ all of these.
 **ExpressLRS versions must match.** The first number of the version (3.x, 4.x)
 has to be the same on the radio's module and on every receiver, or they never
 connect. Our TX15 Max came with 4.1.0 on its module; receivers on 3.x need either
-the module moved to 3.5.x or the receivers updated to 4.x. Receivers built into
-a flight controller (SPI receivers, common on whoops) get their ExpressLRS
-version from Betaflight, so check what your Betaflight version supports before
-choosing.
+the module moved back to 3.x or the receivers updated to 4.x. Receivers built
+into a flight controller (SPI receivers, common on whoops) get their ExpressLRS
+version from Betaflight; ExpressLRS 4 on those needs Betaflight 2026.06.
+
+**Moving the module back to 3.x** (our fleet, D45). Use the
+[ExpressLRS Configurator](https://github.com/ExpressLRS/ExpressLRS-Configurator/releases)
+on the PC:
+
+1. On the radio: long-press **SYS**, page to **Hardware**, and set **Serial
+   ports → USB-VCP** to **CLI**.
+2. Connect the radio by USB and choose **USB Serial (VCP)**. Windows should show
+   an STMicroelectronics virtual COM port; if it shows a warning triangle,
+   install ST's VCP driver (linked from the
+   [ExpressLRS guide](https://www.expresslrs.org/quick-start/transmitters/rm-internal/)).
+3. In the Configurator: **Official Releases**, version **3.6.4**; device
+   **RadioMaster TX15 2.4/900 TX** (RadioMaster's dual-band transmitters);
+   flashing method **EdgeTXPassthrough**.
+4. Options: the **regulatory domain** your receivers use (the old radio's
+   ExpressLRS tool shows it next to the version, for example ISM2G4 or CE LBT),
+   and the **binding phrase** if the receivers have one.
+5. **Flash**, and wait for the green success bar. Unplug, then check the
+   version in **SYS → ExpressLRS**.
+
+Alternatively, build the firmware in the Configurator with the **WiFi** method
+and upload `firmware.bin` at `http://10.0.0.1` (**SYS → ExpressLRS → WiFi
+Connectivity → Enable WiFi**, network `ExpressLRS TX`, password `expresslrs`).
+The module's settings (packet rate and so on) start from defaults afterwards.
 
 Sections 1–3 are done once per quad; each takes a few minutes.
 
@@ -101,6 +124,29 @@ their logs and settings.
    into every log line.
 4. Give each model its own receiver number in
    **Model Setup → Internal RF → Receiver No.** (for example 1, 2, 3, 4).
+
+### Channels (our fleet, D46)
+
+CH1–4 come from the sticks in AETR order once **Default channel order** is
+AETR. In **MDL → Mixes**:
+
+| Channel | Mix lines | Result |
+| --- | --- | --- |
+| CH5 (AUX1, arm) | Source **MAX**, weight −100; then source **MAX**, weight +100, switch **SD↓**, multiplex **Replace** | 1000 µs unless SD is fully down, then 2000 µs |
+| CH6 (AUX2, modes) | Source **SA**, weight 100 | SA up 1000 µs, middle 1500 µs, down 2000 µs |
+
+ExpressLRS sends CH5 as on/off, so SD's middle position must not count as
+armed; the two lines above make sure it cannot. In Betaflight's **Modes** tab,
+with the quad connected and props off:
+
+| Mode | Channel | Range |
+| --- | --- | --- |
+| ARM | AUX1 | 1700–2100 |
+| HORIZON | AUX2 | 900–1300 |
+| ANGLE | AUX2 | 1300–1700 |
+| AIR MODE | AUX2 | 1700–2100 |
+
+Flip each switch and watch the mode light up before saving.
 
 ### Optional but recommended: ELRS Model Match
 
