@@ -297,6 +297,29 @@ switch on **Telemetry** in Betaflight. Seen on our Air65 (2026-12-15). The Air65
 board has no USB socket: it connects through BETAFPV's small Type-C to SH1.0
 adapter.
 
+### A quad whose USB port is dead
+
+Without **Telemetry** in Betaflight, `RxBt` and `FM` never appear, and it cannot
+be switched on without USB: Betaflight's OSD menu has no entry for it, and the
+receiver's WiFi link to Betaflight needs Telemetry on as well (`rx/crsf.c`,
+`telemetry/crsf.c`, 4.5.1).
+
+- **EdgeDeck still logs its flights** when the widget's **ArmSwitch** is set to
+  the arm switch (**SD↓** here): date, armed time, arms, link quality, signal and
+  drops, without voltage and cell count. It counts a flight whenever the switch is
+  down, even if Betaflight refused to arm. For the battery, use the OSD's voltage
+  and its warnings.
+- **Flight modes:** check them in the goggles' OSD. If SA gives the wrong modes,
+  change the CH6 mix in that quad's model to match the ranges Betaflight already
+  has.
+
+**If `RxBt` and `FM` do appear**, Telemetry is on, and Betaflight Configurator can
+connect over the receiver's WiFi (receivers with an ESP chip, ExpressLRS 3.0 and
+later): radio off, wait about 60 s until the receiver opens `ExpressLRS RX`
+(password `expresslrs`; a receiver that knows the home WiFi joins that), then
+connect to `tcp://10.0.0.1:5761` with the port set to manual. The CLI does not
+work this way. Not tried on our quads yet.
+
 ## 3. Putting EdgeDeck on the screen
 
 *EdgeDeck is in development: it has run in the EdgeTX 2.12.6 simulator and, since

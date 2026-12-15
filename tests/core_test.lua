@@ -169,6 +169,18 @@ test("B10: FM markers * ! ? and old OK*/!ERR*/WAIT* never arm", function()
   eq(#rows(w.rt), 0, "rows")
 end)
 
+test("only link sensors (Betaflight Telemetry off): the Arm switch still logs flights", function()
+  local w = world({ model = "AIR65", options = { ArmSwitch = 7 },
+                    quad = { cells = 1, hasFM = false, hasV = false, hasCurr = false, hasCapa = false } })
+  w.plug(); w.run(5)
+  w.rt.switches[7] = true; w.arm(); w.run(30)
+  w.rt.switches[7] = false; w.disarm(); w.run(6)
+  w.unplug(); w.run(25)
+  local r = rows(w.rt)
+  eq(#r, 1, "rows"); eq(r[1].arms, "1", "arms"); near(num(r[1].armed_s), 30, 1, "armed_s")
+  eq(r[1].lq_min_pct, "100", "lq_min_pct"); eq(r[1].cells, "", "cells"); eq(r[1].vcell_min, "", "vcell_min")
+end)
+
 test("sensors deleted and discovered again: ids are looked up afresh", function()
   local w = world()
   w.plug(); w.run(5)
