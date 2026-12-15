@@ -178,6 +178,12 @@ power cycles. Ways out, easiest first:
    Enable WiFi**, join `ExpressLRS TX` (password `expresslrs`), open
    `http://10.0.0.1`, **Options** tab, type the phrase (capitals matter),
    **Save**, **Reboot**. Reflashing the module later clears it.
+
+   **No `ExpressLRS TX` network to be seen?** If home WiFi details were entered
+   in the Configurator when flashing, the module joins that network instead of
+   opening its own. Open `http://elrs_tx.local` from a device on the home
+   network, or use the IP address the router lists for it. It opens its own
+   network only when joining fails, after about 30 s.
 2. **New phrase on the receiver.** Its web page (wait about 60 s with the radio
    off until the LED blinks fast, join `ExpressLRS RX`, password `expresslrs`,
    open `http://10.0.0.1`) has a binding phrase field from 3.0 on. Saving it
