@@ -100,6 +100,9 @@ on the PC:
 4. Options: the **regulatory domain** your receivers use (the old radio's
    ExpressLRS tool shows it next to the version, for example ISM2G4 or CE LBT),
    and the **binding phrase** if the receivers have one.
+   In the EU, pick the 2.4 GHz domain **EU CE 2400** (listen before talk) as
+   well: without it the build is the ISM2G4 one, which is not the variant meant
+   for CE countries. ExpressLRS offers it on dual-band modules after 3.5.6.
 5. **Flash**, and wait for the green success bar. Unplug, then check the
    version in **SYS → ExpressLRS**.
 
@@ -168,7 +171,8 @@ a receiver **flashed with a binding phrase on a version older than 3.4.0 never
 enters bind mode by power cycling**, however often it is tried; from 3.4.0 on it
 does (three times on, LED lit, off within 2 s; a quick double blink means bind
 mode). Our receivers date from the Pocket on 3.1, and the BabyApe ignored the
-power cycles. Ways out, easiest first:
+power cycles. Way 1 connected it (2026-12-15, module on 3.6.4). Ways out, easiest
+first:
 
 1. **Same phrase on the radio.** If the receivers were flashed with a phrase,
    flash the TX15's module with that phrase (Configurator, *Binding phrase*
