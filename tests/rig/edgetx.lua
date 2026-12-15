@@ -538,6 +538,15 @@ function M.new(opts)
   local ids, nextId = {}, 200
   local updated = {}
   rt.switches = {}
+  -- "Delete all" + "Discover new": the same sensors, found in another order,
+  -- so every name now belongs to a different id.
+  function rt.rediscover()
+    local names = {}
+    for k in pairs(ids) do names[#names + 1] = k end
+    table.sort(names, function(a, b) return ids[a] > ids[b] end)
+    for i, k in ipairs(names) do ids[k] = 199 + i end
+  end
+
   function rt.setSensors(t)
     for k, v in pairs(t) do
       if v == false then rt.sensors[k] = nil

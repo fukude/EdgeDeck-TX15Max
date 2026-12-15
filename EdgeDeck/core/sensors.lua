@@ -2,9 +2,9 @@
 --
 -- Sensor names are the ones EdgeTX gives CRSF sensors (radio/src/telemetry/
 -- crossfire.cpp, names from translations/untranslated.h). They are resolved
--- to numeric ids once with getFieldInfo(), because reading by id is cheaper
--- than by name; ids still missing are retried every 10 s and at link-up
--- (sensors appear when the pilot runs "Discover new").
+-- to numeric ids with getFieldInfo(), because reading by id is cheaper than
+-- by name. All of them are looked up again every 10 s and at link-up: "Discover
+-- new" adds sensors, and after "Delete all" a name can get another id.
 --
 -- What the radio returns (radio/src/lua/api_general.cpp, EdgeTX 2.12.6):
 --   * getRSSI() is the uplink LQ while telemetry streams and 0 otherwise.
@@ -26,7 +26,7 @@ local NAMES = {
   gps = "GPS", sats = "Sats", gspd = "GSpd", galt = "GAlt",
 }
 
-local RETRY_CS = 1000      -- retry missing sensor ids every 10 s
+local RETRY_CS = 1000      -- look the sensor ids up again every 10 s
 local SETTLE_CS = 300      -- without getSourceValue(): trust battery after 3 s
 
 function M.new()
@@ -45,10 +45,8 @@ function M.new()
   local function resolve(now)
     local ids = self.ids
     for key, name in pairs(NAMES) do
-      if ids[key] == nil then
-        local info = getFieldInfo(name)
-        if info and info.id then ids[key] = info.id end
-      end
+      local info = getFieldInfo(name)
+      ids[key] = info and info.id or nil
     end
     self.resolvedAt = now
   end

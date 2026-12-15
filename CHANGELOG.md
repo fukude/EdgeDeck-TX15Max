@@ -110,6 +110,9 @@ logged there yet.
   regenerated with it; its conclusions are unchanged.
 
 ### Fixed
+- After **Delete all** and **Discover new** on the active model, EdgeDeck kept
+  reading the old sensor ids until the radio restarted, and a flight could go
+  unlogged. It now looks all sensors up again every 10 s.
 - FLY showed a green READY on Betaflight 4.5 and older while the quad refused to
   arm (`!ERR*`, up to 4.4) or had no GPS fix yet (`WAIT*`). It now shows ARMING
   BLOCKED and WAITING FOR GPS. Logging was not affected.
