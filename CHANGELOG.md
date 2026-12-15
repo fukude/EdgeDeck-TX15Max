@@ -33,7 +33,7 @@ logged there yet.
   off mid-air loses at most the last minute. A pack number or note is saved
   3 s after the last change.
 - Decisions D34–D43 (build notes for the screens) in `docs/DECISIONS.md`.
-- `tests/ui_test.lua`: 18 tests of what each screen shows, taps and holds,
+- `tests/ui_test.lua`: 19 tests of what each screen shows, taps and holds,
   and cost, including a 5,000-row log read in the background. The rig's LVGL
   now rejects what EdgeTX's `lvgl.build` rejects and models the frozen screen
   described under Fixed. Shared test setup moved to `tests/world.lua`.

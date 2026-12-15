@@ -256,8 +256,9 @@ switch the radio off. The motors must stop within a few seconds.
 
 Everything EdgeDeck shows comes from telemetry sensors that EdgeTX discovers.
 
-**Betaflight side.** ELRS receivers carry Betaflight telemetry with no extra
-setup. Check two things in the Betaflight CLI:
+**Betaflight side.** Betaflight only sends telemetry with **Telemetry** switched on
+(**Receiver** tab, or `feature TELEMETRY` and `save` in the CLI). Many boards ship
+with it on. Check two more things in the Betaflight CLI:
 
 ```
 get telemetry_disabled_mode    # must be OFF: this is the flight-mode sensor (FM)
@@ -288,6 +289,13 @@ Do this once per model; the list is saved with the model. EdgeTX never adds
 sensors on its own, so on a model that skipped this step EdgeDeck shows the
 link but "No arm signal" and logs no voltage. Run discovery again after adding
 a GPS or current sensor to a quad.
+
+**Only link sensors (`RQly`, `1RSS`, `RFMD` …), no `RxBt` and `FM`?** The radio
+makes the link sensors itself; the other two come from Betaflight. Run **Discover
+new** again for 30 seconds with the quad on battery. If they still do not appear,
+switch on **Telemetry** in Betaflight. Seen on our Air65 (2026-12-15). The Air65's
+board has no USB socket: it connects through BETAFPV's small Type-C to SH1.0
+adapter.
 
 ## 3. Putting EdgeDeck on the screen
 

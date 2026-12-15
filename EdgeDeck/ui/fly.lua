@@ -97,6 +97,9 @@ local function status(ctx)
   end
   if s.armSource == "switch" then return "CONNECTED", C.text, "Arms with the Arm switch (no flight-mode sensor)" end
   if s.armSource == "current" then return "CONNECTED", C.text, "Arms when current exceeds 1 A (no flight-mode sensor)" end
+  if snap.has.rfmd then       -- sensors were discovered, but none from Betaflight
+    return "CONNECTED", C.text, "No FM sensor: discover again, or turn on Telemetry in Betaflight"
+  end
   return "CONNECTED", C.text, "No arm signal: discover sensors in Model > Telemetry"
 end
 

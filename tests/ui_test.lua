@@ -100,6 +100,13 @@ test("FLY disarmed: Betaflight 4.5 and older never look READY when they are not"
   shows(w, "READY"); shows(w, "Flight mode STAB*")
 end)
 
+test("FLY: link sensors but nothing from Betaflight: says what to do", function()
+  local w = world({ quad = { hasFM = false, hasCurr = false } })
+  w.plug(); w.run(5)
+  shows(w, "CONNECTED")
+  shows(w, "No FM sensor: discover again, or turn on Telemetry in Betaflight")
+end)
+
 test("FLY armed: big tiles; link lost while armed: banner", function()
   local w = world()
   w.plug(); w.run(5)
