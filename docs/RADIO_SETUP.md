@@ -232,7 +232,9 @@ sensors, so change these on each copy (props off):
    and choose **Select model**.
 2. **MDL → Setup**: new **Name**, and under **Internal RF** the next free
    **Receiver No.**
-3. **MDL → Telemetry → Delete all** (the copied sensors are the first quad's).
+3. **MDL → Telemetry → Delete all** (the copied sensors are the first quad's). The
+   button sits below the sensor list and is hidden while the list is empty; then
+   there is nothing to delete.
 4. Power the quad. Once it connects, press **Discover new**, wait ten seconds,
    then **Stop**.
 5. **SYS → ExpressLRS**: check the packet rate, because ExpressLRS stores its
