@@ -339,7 +339,9 @@ EdgeDeck is designed for the full 480×320 screen only.
 
 Repeat step 2–3 for each model, or set it up once and then duplicate that model.
 
-**The widget's settings.** The defaults are right for every quad here; leave the
+**The widget's settings.** To open them: leave full screen (hold RTN), press
+**TELE**, tap **Setup widgets**, tap EdgeDeck, then **Widget settings**. They are
+stored per model. The defaults are right for every quad here; leave the
 form as it is. A duplicated model takes its settings along.
 
 | Setting | Leave at | Meaning |
