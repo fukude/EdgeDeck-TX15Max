@@ -8,9 +8,11 @@
 --   * the pilot ends it by hand (BAT screen), or
 --   * another model is selected.
 -- Then its row is appended to flights.csv. A checkpoint of the row so far is
--- written at the first arm, after every disarm and when the link is lost
--- while armed, so a radio switched off mid-pack loses at most the flight in
--- progress.
+-- written at the first arm, every 60 s while armed, after every disarm, when
+-- the link is lost while armed, and 3 s after the pilot sets a pack number
+-- or note. A radio switched off mid-pack loses at most the last minute.
+-- One checkpoint is a ~200-byte file written and renamed: a few SD sectors
+-- per minute of flight, a few milliseconds of SD time, ~0 Lua instructions.
 --
 -- Arm detection (D21), first available source wins:
 --   1. Betaflight's flight-mode sensor FM: a trailing "*", "!" or "?" means
@@ -32,6 +34,9 @@ M.CHECK_CS = 500         -- give up the swap check 5 s after link-up
 M.AVG_READY = 5          -- 1 s of fresh voltage samples before using them
 M.CURR_ARM_A, M.CURR_DISARM_A = 1.0, 0.5
 M.CURR_ARM_CS, M.CURR_DISARM_CS = 40, 300
+M.SAVE_ARMED_CS = 6000   -- checkpoint every 60 s while armed
+M.SAVE_LABEL_CS = 300    -- checkpoint 3 s after the last pack number / note change
+M.NOTES = { "OK", "crash", "test", "bad pack" }   -- D15
 
 local floor, sqrt, cos, min, max = math.floor, math.sqrt, math.cos, math.min, math.max
 local fmt = string.format
@@ -106,7 +111,7 @@ function M.new(deps)
       lqMin = nil, rssiMin = nil, marginMin = nil, tpwrMax = nil, rate = nil,
       drops = 0, failsafes = 0, hasFM = false,
       homeLat = nil, homeLon = nil, altMax = nil, spdMax = nil, distMax = nil,
-      pack = nil, note = nil,
+      pack = nil, note = nil, labelAt = nil, savedAt = nil,
       check = false, checkUntil = nil,
     }
   end
@@ -134,7 +139,33 @@ function M.new(deps)
 
   local function checkpoint(now)
     local pk = self.pk
-    if pk and pk.everArmed then store.checkpoint(self.row(pk, now)) end
+    if pk and pk.everArmed then
+      pk.savedAt, pk.labelAt = now, nil
+      store.checkpoint(self.row(pk, now))
+    end
+  end
+
+  -- Armed seconds and capacity of the open pack, for the screens.
+  function self.armedS(now)
+    if not self.pk then return nil end
+    return armedSeconds(self.pk, now)
+  end
+  function self.mah()
+    local pk = self.pk
+    if not pk or not pk.hasCapa then return nil end
+    return pk.capaAcc + (pk.capaLast or 0)
+  end
+
+  -- Pack number (1-30, 0 = none) and note (one of M.NOTES or nil) from the
+  -- BAT screen (D15). Saved with the next checkpoint, 3 s after the last
+  -- change, so turning the wheel does not write the card on every step.
+  function self.setLabel(packNo, note, now)
+    local pk = self.pk
+    if not pk then return false end
+    if packNo ~= nil then pk.pack = (packNo > 0) and packNo or nil end
+    if note ~= nil then pk.note = (note ~= "") and note or nil end
+    pk.labelAt = now
+    return true
   end
 
   -- End the current pack and log it if it was ever armed.
@@ -277,8 +308,11 @@ function M.new(deps)
   function self.step(snap, now)
     if not snap.up then
       if self.linkUp then onLinkDown(now) end
-      if self.pk and self.downSince and now - self.downSince >= M.LINK_END_CS then
+      local pk = self.pk
+      if pk and self.downSince and now - self.downSince >= M.LINK_END_CS then
         self.endPack("link", now)
+      elseif pk and pk.everArmed and pk.labelAt and now - pk.labelAt >= M.SAVE_LABEL_CS then
+        checkpoint(now)       -- note set after unplugging: keep it safe too
       end
       return
     end
@@ -362,6 +396,15 @@ function M.new(deps)
       end
     end
     if vc then pk.vLast = vc end
+
+    -- periodic and deferred checkpoints
+    if pk.everArmed then
+      if pk.armed and not pk.suspended and now - (pk.savedAt or 0) >= M.SAVE_ARMED_CS then
+        checkpoint(now)
+      elseif pk.labelAt and now - pk.labelAt >= M.SAVE_LABEL_CS then
+        checkpoint(now)
+      end
+    end
   end
 
   return self

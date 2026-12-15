@@ -60,11 +60,12 @@ are switched.
   columns only ever go at the end.
 - **D15 Pack number and note**: optional, chosen after landing on the BAT screen.
   Pack number 1–30 with the wheel; note from a fixed list (OK, crash, test, bad
-  pack). Both go into that pack's row.
+  pack). Both go into that pack's row. *Built as a slider 0–30, see D36.*
 - **D16 When a row is written**: once, when the pack's session ends (link gone for
   20 s, or a freshly charged pack appears). A small checkpoint file is updated
   after every disarm; if the radio is switched off first, the row is written at
-  the next power-on. The main log is only ever appended to.
+  the next power-on. The main log is only ever appended to. *Also saved every
+  60 s while armed, see D35.*
 - **D17 No LEDs.** EdgeDeck never touches the TX15 Max's RGB LEDs (gimbal rings or
   function-button LEDs).
 - **D18 Name**: EdgeDeck, folder `/WIDGETS/EdgeDeck`; the README calls it the TX15
@@ -78,7 +79,7 @@ are switched.
 - **D20 Keys** in full screen: PAGE▲/▼ switch screens, the wheel scrolls lists,
   ENTER opens details, RTN goes back, TELE jumps to FLY. SYS and MDL do nothing
   inside EdgeDeck (hold RTN to leave first). Touch targets at least 48 px (about
-  7 mm). The six function buttons SG–SL stay EdgeTX switches and keep whatever
+  7 mm; *built as 44–47 px, see D34*). The six function buttons SG–SL stay EdgeTX switches and keep whatever
   job the model gives them; EdgeDeck never receives them as key presses and
   never changes them, but can read one the pilot picks in its settings (D22).
 - **D21 Arm detection**, in order: (1) Betaflight's flight-mode sensor: no marker
@@ -143,6 +144,52 @@ are switched.
   and crash recovery) with rig tests for arming, battery swaps, link loss and
   switching the radio off mid-pack; then the four screens; then alerts. Each step
   is committed and pushed, with README and changelog kept current.
+
+## Build notes: screens (2026-12-15)
+
+Choices made while building FLY, BAT, LOG and GPS, where the rounds above left
+the detail open or the build showed a better way. They can be changed like any
+other decision.
+
+- **D34 Touch targets 44–47 px** (amends D20): tabs 47 px high, buttons and LOG
+  rows 44–46 px, about 6.5–7 mm. A full 48 px everywhere would fit only three LOG
+  rows on a page instead of four. Every target is at least 56 px wide.
+- **D35 Saving while armed** (amends D16): the checkpoint file is also rewritten
+  every 60 s while armed, and 3 s after the last change to the pack number or
+  note. It is one line of about 150 bytes, written as a new file and then
+  renamed: one small write a minute while flying, none while idle. If the radio
+  is switched off mid-air, at most the last minute of that pack is lost.
+- **D36 Pack number and note** (refines D15): the number is a slider from 0 to 30
+  (0 means no number), dragged with a finger. The four notes are buttons; tapping
+  the active note again clears it. Both can still be changed in the 20 s after
+  unplugging, until the row is written.
+- **D37 END PACK**: a tap only explains that it needs a hold; a long press ends
+  the pack and writes its row. It is refused while armed.
+- **D38 LOG list**: four packs per page with `<` and `>` buttons, because the
+  PAGE keys switch screens (D20). The wheel moves between the buttons and rows
+  and ENTER opens the one in focus (EdgeTX's own focus handling, not yet tried
+  with a real wheel). The filter starts on *All quads*. flights.csv is read
+  backwards in 1 KB pieces, three per refresh (one when that refresh is also busy
+  with telemetry), so the newest packs show at once and the totals fill in. The
+  list stays in memory until the model changes; packs logged meanwhile go on top
+  without reading the file again.
+- **D39 QR code**: drawn by EdgeTX itself (`lvgl.qrcode`, EdgeTX 2.11 and later)
+  with a Google Maps link, `https://maps.google.com/?q=lat,lon`. The old Lua QR
+  generator (`qrgen.lua`) is removed. A QR code cannot change once drawn, so it
+  is redrawn when the screen opens, when *Update QR* is tapped, and when the first
+  position arrives (not while armed).
+- **D40 Last position on the SD card**: one small file per quad,
+  `/LOGS/EdgeDeck/gps-<model>.txt`, written on the first fix, then when the quad
+  has moved more than 20 m and 15 s have passed, and on disarm and link loss. At
+  most four writes a minute, only while a GPS quad moves.
+- **D41 Screen switching details**: PAGE▲/▼ skip GPS on quads without a GPS
+  sensor (its tab stays, dimmed). When EdgeDeck is not full screen, the tab bar is
+  replaced by the screen's name and *Hold ENTER to switch screens*.
+- **D42 Screen errors never stop logging**: the screens load separately from the
+  logging core. If a screen fails, EdgeDeck shows the error and keeps logging.
+- **D43 Accent 0 means the default**: a model whose widget options were never
+  opened has every option at 0, which as a colour is black. EdgeDeck reads 0 as
+  the default dark red.
 
 ### Fleet (facts from the user, round 1)
 

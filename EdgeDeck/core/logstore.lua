@@ -35,6 +35,7 @@ M.COLUMNS = {
 M.HEADER = table.concat(M.COLUMNS, ",")
 M.NFIELDS = #M.COLUMNS
 M.TAIL = 2048
+M.RECENT = 16
 
 local FR_OK = 0
 
@@ -54,7 +55,8 @@ function M.valid(text)
 end
 
 function M.new()
-  local self = { FMT = M.FMT, err = nil, appended = 0, recovered = 0, dirReady = false }
+  local self = { FMT = M.FMT, err = nil, appended = 0, recovered = 0, dirReady = false,
+                 recent = {} }   -- [n] = { row, off } of the last M.RECENT appends
 
   local function fail(msg)
     self.err = msg
@@ -112,6 +114,9 @@ function M.new()
     io.close(f)
     if not ok then return fail("Cannot write flights.csv") end
     self.appended = self.appended + 1
+    -- The LOG screen picks new rows up from here, by their number.
+    self.recent[self.appended] = { row = row, off = size + #prefix }
+    self.recent[self.appended - M.RECENT] = nil
     self.err = nil
     return true
   end

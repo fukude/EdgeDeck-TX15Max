@@ -14,16 +14,17 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
 ## Status: in development, not ready to use
 
 - The design is settled: [docs/DECISIONS.md](docs/DECISIONS.md).
-- **Built: the logging core.** Telemetry, arm detection, one log row per
-  battery pack, and recovery after the radio is switched off mid-pack. It
-  passes 34 scenario tests on a desktop rig that simulates the TX15 and
-  EdgeTX's processing limit (the busiest call uses about 7 % of it). For now
-  it shows a plain status screen instead of the real screens.
-- **Not built yet:** the four screens, alerts, pack numbers and notes.
+- **Built: the logging core and the four screens.** Telemetry, arm detection,
+  one log row per battery pack, recovery after the radio is switched off
+  mid-pack, and the FLY, BAT, LOG and GPS screens, pack numbers and notes
+  included. It passes 54 tests on a desktop rig that simulates the TX15 and
+  EdgeTX's processing limit; the busiest call uses about a quarter of it.
+- **Not built yet:** alerts (vibration, tones, the mute control).
 - **Run in the EdgeTX simulator, not yet on a radio.** In EdgeTX 2.12.6's TX15
   simulator (the real firmware on a PC) it logged a replayed 4S flight with
-  the same values as the rig, and recovered a pack after a simulated power
-  cut ([results](docs/TESTING.md#what-the-simulator-showed-2026-12-14-edgetx-2126-tx15)).
+  the same values as the rig, recovered a pack after a simulated power cut,
+  and all four screens worked with keys and taps
+  ([results](docs/TESTING.md#what-the-simulator-showed-2026-12-15-the-four-screens)).
   Don't install it on a radio you fly with yet.
 - Upstream's original code is kept in `tests/upstream/` only to document its
   bugs: on a simulated TX15 its first disarm after power-on can silently delete
@@ -31,10 +32,10 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
   core never rewrites its log.
 - There is no release yet. [CHANGELOG.md](CHANGELOG.md) tracks progress.
 
-## What it will do
+## What it does
 
-Everything below is decided. The logging is built (not yet on a radio); the
-screens and alerts are not.
+Everything below is decided. The logging and the screens are built (not yet
+on a radio); the alerts are not.
 
 ### Screens
 
@@ -46,8 +47,22 @@ screens and alerts are not.
 | **GPS** | Only for quads with GPS: last known position and a QR code for your phone. |
 
 EdgeDeck uses the whole screen (EdgeTX *App mode* layout) and shows the radio
-battery, the clock and the model name itself. The wheel, ENTER, RTN and PAGE
-keys work alongside large touch targets.
+battery, the clock and the model name itself. Hold ENTER to give it the keys
+and touch; then PAGE switches screens, TELE jumps to FLY, and every touch
+target is at least 44 px high. The wheel and ENTER should work the buttons too
+(EdgeTX's own focus handling); that is not tried yet.
+
+Screenshots from the EdgeTX simulator (TX15, real firmware), during a replayed
+flight:
+
+| | |
+| --- | --- |
+| ![FLY before arming](docs/screens/fly_ready.png) | ![FLY while armed](docs/screens/fly_armed.png) |
+| ![FLY with the link lost](docs/screens/fly_linklost.png) | ![BAT](docs/screens/bat.png) |
+| ![LOG](docs/screens/log.png) | ![One pack in LOG](docs/screens/log_detail.png) |
+| ![GPS](docs/screens/gps.png) | ![Not full screen](docs/screens/view_mode.png) |
+
+The positions are made up by the simulator.
 
 ### Alerts
 
@@ -71,6 +86,9 @@ keys work alongside large touch targets.
 - The file is only ever added to, never rewritten. It lives outside the widget
   folder, so updating EdgeDeck can't touch it. If the radio is switched off
   before the pack is unplugged, the row is written at the next power-on.
+- While you fly, the open pack is saved once a minute: a single line, so the
+  SD card and the radio barely notice, and a radio switched off mid-air loses
+  at most the last minute.
 - Column reference: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#flightscsv-columns-format-1).
 
 ## Requirements
@@ -89,12 +107,13 @@ keys work alongside large touch targets.
 - EdgeTX stops a widget that uses too much processing time in one go. EdgeDeck is
   designed to stay below half of that limit at all times, and every change is
   checked against it on a desktop test rig before it goes near a radio.
-- If EdgeDeck hits an error, it stops its own work and shows the message; the
-  control link carries on, as it does when EdgeTX disables a failed widget. A widget that overloads the radio badly enough can still crash it
-  (EdgeTX issue [#7819](https://github.com/EdgeTX/edgetx/issues/7819): a TX16S
-  MK3 restarting into Emergency Mode in flight under a heavy dashboard at about
-  95 % CPU), which is why EdgeDeck keeps
-  its work strictly limited.
+- If a screen hits an error, EdgeDeck shows the message and keeps logging. If
+  the logging itself fails, EdgeDeck stops its own work and shows the message.
+  Either way the control link carries on, as it does when EdgeTX disables a
+  failed widget. A widget that overloads the radio badly enough can still
+  crash it (EdgeTX issue [#7819](https://github.com/EdgeTX/edgetx/issues/7819):
+  a TX16S MK3 restarting into Emergency Mode in flight under a heavy dashboard
+  at about 95 % CPU), which is why EdgeDeck keeps its work strictly limited.
 
 ## Install
 
@@ -111,15 +130,16 @@ Not yet. Installation steps will be here with the first TX15 release.
 | [docs/RADIO_SETUP.md](docs/RADIO_SETUP.md) | Radio and quad setup. |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on the code. |
 
-The widget is in `EdgeDeck/` (`main.lua`, logging core in `EdgeDeck/core/`).
+The widget is in `EdgeDeck/` (`main.lua`, logging core in `EdgeDeck/core/`,
+screens in `EdgeDeck/ui/`).
 Run the tests with `tests/run.sh` (needs Lua 5.3; see docs/TESTING.md). Design
 questions are worked through with the `grill-me` skill in `.claude/skills/`.
 
 ## Credits and license
 
 - [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by Pankaj kumar Prajapat:
-  the original widget, including the QR generator in `EdgeDeck/qrgen.lua`. MIT
-  License.
+  the original widget. MIT License. (Its Lua QR generator is no longer used:
+  the GPS screen draws its QR code with EdgeTX's own.)
 - `grill-me` and `grilling` skills by
   [Matt Pocock](https://github.com/mattpocock/skills). MIT License.
 

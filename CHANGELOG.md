@@ -6,11 +6,38 @@ upstream EdgeDeck at commit `c3ebdc0` (V0.1 plus TX16S MK3 support).
 
 ## [Unreleased]
 
-The TX15 Max rewrite is under way: the logging core is built, rig-tested and
-has run in the EdgeTX 2.12.6 TX15 simulator; the screens and alerts are not
-built yet. Nothing has run on a radio.
+The TX15 Max rewrite is under way: the logging core and the four screens are
+built, rig-tested and have run in the EdgeTX 2.12.6 TX15 simulator; the alerts
+are not built yet. Nothing has run on a radio.
 
 ### Added
+- The four screens (`EdgeDeck/ui/`), in the App mode layout with a header
+  (model, radio battery, clock) and a tab bar. Hold ENTER for full screen;
+  then PAGE switches screens and TELE jumps to FLY. Arming jumps to FLY.
+  - FLY: before arming, one status line (READY, ARMING BLOCKED, WAITING FOR
+    GPS, NO TELEMETRY, FAILSAFE) and checks for pack, link, GPS and logging;
+    while armed, large V/cell, armed time and LQ with margin, current, mAh
+    and TX power, and a banner for link loss and failsafe.
+  - BAT: this pack's numbers, a pack number slider (0–30), note buttons (OK,
+    CRASH, TEST, BAD PACK) and a long-press END PACK, refused while armed.
+  - LOG: today's and all-time totals, four packs per page, newest first, a
+    filter for this quad or all quads, and a detail view with every value.
+    The log is read backwards in the background, so the newest packs show at
+    once even with thousands of rows.
+  - GPS: satellites, altitude, speed, distance from home, the last position
+    with its age, and a QR code with a Google Maps link. The last position is
+    kept per quad in `/LOGS/EdgeDeck/gps-<model>.txt`.
+- Pack number and note columns are filled from BAT.
+- Saving while armed: the open pack is saved every 60 s, so a radio switched
+  off mid-air loses at most the last minute. A pack number or note is saved
+  3 s after the last change.
+- Decisions D34–D43 (build notes for the screens) in `docs/DECISIONS.md`.
+- `tests/ui_test.lua`: 17 tests of what each screen shows, taps and holds,
+  and cost, including a 5,000-row log read in the background. The rig's LVGL
+  now rejects what EdgeTX's `lvgl.build` rejects and models the frozen screen
+  described under Fixed. Shared test setup moved to `tests/world.lua`.
+- `tests/sim/tour.ps1`: walks the simulator through every screen with keys and
+  taps. Screenshots in `docs/screens/`.
 - Logging core (`EdgeDeck/core/`): telemetry snapshot every 200 ms
   (`sensors.lua`), ELRS 3.x and 4.x packet rates with receiver sensitivity and
   signal margin (`link.lua`), LiHV-aware cell count and 2 s voltage average
@@ -19,10 +46,9 @@ built yet. Nothing has run on a radio.
   the radio is switched off mid-pack (`logstore.lua`). Behaviour details:
   `docs/ARCHITECTURE.md`, "How the core behaves".
 - New `EdgeDeck/main.lua`: settings in their final order, one shared app for
-  all EdgeDeck instances, and a temporary preview screen (link, arm state,
-  pack, log status). In a zone smaller than the screen it asks for the App
-  mode layout.
-- `tests/core_test.lua` (the default suite): 34 scenario tests through whole
+  all EdgeDeck instances. In a zone smaller than the screen it asks for the
+  App mode layout.
+- `tests/core_test.lua`: 37 scenario tests through whole
   flights, battery swaps, crashes, failsafes, link losses, model changes,
   power cuts at every step of a log write, a damaged log, an unset clock, SD
   errors and a 5,000-row log, each under the instruction limit. Nine planted
@@ -55,10 +81,13 @@ built yet. Nothing has run on a radio.
   prints the `flights.csv` it produces.
 
 ### Changed
-- Preview screen: title and subtitle moved right of the top-left corner, where
-  EdgeTX draws its menu button in App mode; the title is off-white instead of
-  the dark-red accent, which was hard to read on black (found in the
-  simulator).
+- The temporary preview screen is replaced by the four screens. Lessons from
+  it carried over: nothing important in the top-left corner, where EdgeTX
+  draws its menu button in App mode, and no dark-red text on black.
+- Screens and logging load separately: a screen error shows a message and
+  logging continues.
+- `tests/sim/prep_model.lua` writes EdgeDeck's default settings into the model,
+  and an Accent setting of 0 (black) now means the default dark red.
 - docs/RADIO_SETUP.md: sensor discovery is required once per model; EdgeTX
   never adds sensors on its own.
 - README rewritten for the TX15 Max edition. Upstream's technical README moved
@@ -88,5 +117,13 @@ built yet. Nothing has run on a radio.
   detected (B4), no model name in the log (B5), disarmed quads with Betaflight's
   `?` marker counted as armed (B10).
 
+- A frozen radio screen when opening LOG, found in the simulator before it was
+  ever committed. A field list named `RIGHT` hid the `RIGHT` alignment
+  constant, `lvgl.build` raised an error inside a parent box, and EdgeTX then
+  kept building into a deleted object. Screens are now built only at the top
+  level, and the rig catches both parts.
+
 ### Removed
 - `docs/.DS_Store`.
+- `EdgeDeck/qrgen.lua` (upstream's Lua QR generator): EdgeTX draws QR codes
+  itself since 2.11.

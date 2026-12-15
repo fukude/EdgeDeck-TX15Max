@@ -9,183 +9,12 @@
 -- Run from the repo root:  tests/run.sh core_test
 
 package.path = "tests/?.lua;" .. package.path
-local edgetx = require("rig.edgetx")
-local cpu = require("rig.cpu")
+local W = require("world")
+local edgetx, cpu = W.edgetx, W.cpu
+local LOG, CUR, TMP, ROOT = W.LOG, W.CUR, W.TMP, W.ROOT
+local check, near, eq, rows, num, split = W.check, W.near, W.eq, W.rows, W.num, W.split
+local world, test = W.world, W.test
 
-local LOG = "/LOGS/EdgeDeck/flights.csv"
-local CUR = "/LOGS/EdgeDeck/current.csv"
-local TMP = "/LOGS/EdgeDeck/current.tmp"
--- Widget source folder; set EDGEDECK_ROOT to test a modified copy.
-local ROOT = os.getenv("EDGEDECK_ROOT") or "EdgeDeck/"
-
--- ---------------------------------------------------------------------------
--- tiny test framework
--- ---------------------------------------------------------------------------
-local results, current = {}, nil
-local function check(cond, msg, ...)
-  if not cond then error(string.format(msg, ...), 2) end
-end
-local function near(a, b, tol, what)
-  check(type(a) == "number" and math.abs(a - b) <= tol,
-        "%s: expected %s (+-%s), got %s", what, tostring(b), tostring(tol), tostring(a))
-end
-local function eq(a, b, what)
-  check(a == b, "%s: expected %q, got %q", what, tostring(b), tostring(a))
-end
-
--- ---------------------------------------------------------------------------
--- CSV helpers
--- ---------------------------------------------------------------------------
-local COLUMNS
-local function split(line)
-  local out = {}
-  for field in (line .. ","):gmatch("([^,]*),") do out[#out + 1] = field end
-  return out
-end
-local function rows(rt)
-  local lines = rt.fs.lines(LOG)
-  if not lines then return {} end
-  COLUMNS = COLUMNS or split(lines[1])
-  local out = {}
-  for i = 2, #lines do
-    local f = split(lines[i])
-    local r = { _n = #f, _line = lines[i] }
-    for j, name in ipairs(COLUMNS) do r[name] = f[j] end
-    out[#out + 1] = r
-  end
-  return out
-end
-local function num(s) return tonumber(s) end
-
--- ---------------------------------------------------------------------------
--- simulated quad
--- ---------------------------------------------------------------------------
-local Quad = {}
-Quad.__index = Quad
-
-function Quad.new(o)
-  o = o or {}
-  local q = setmetatable({
-    cells = o.cells or 4, vcell = o.vcell or 4.35, sag = o.sag or 0.25,
-    drain = o.drain or 0.008,             -- V/cell per armed second
-    amps = o.amps or 20, mahPerSec = o.mahPerSec or 15,
-    link = false, armed = false, fs = false,
-    lq = 100, rssi = -60, rfmd = o.rfmd or 29, tpwr = 100,
-    mode = o.mode or "ACRO", marker = "*",
-    hasFM = o.hasFM ~= false, hasCurr = o.hasCurr ~= false,
-    hasCapa = o.hasCapa ~= false, hasV = o.hasV ~= false,
-    gps = o.gps, north = 0, alt = 0, speed = 0,
-    mah = 0, plugAt = nil, bootDelay = 0,
-  }, Quad)
-  return q
-end
-
--- Plug a pack in. The flight controller boots, so capacity restarts at 0 and
--- battery/FM frames only arrive after `bootDelay` ticks (old values linger).
-function Quad:plug(now, o)
-  o = o or {}
-  if o.vcell then self.vcell = o.vcell end
-  if o.cells then self.cells = o.cells end
-  self.link, self.armed, self.fs = true, false, false
-  self.mah, self.plugAt, self.bootDelay = 0, now, o.bootDelay or 0
-end
-function Quad:unplug() self.link, self.armed = false, false end
-
-function Quad:step(dt)
-  if self.armed then
-    self.vcell = self.vcell - self.drain * dt / 100
-    self.mah = self.mah + self.mahPerSec * dt / 100
-  end
-end
-
-function Quad:sensors(now)
-  if not self.link then return { RQly = 0 } end
-  local t = { RQly = self.lq, ["1RSS"] = self.rssi, ["2RSS"] = self.rssi - 4,
-              RFMD = self.rfmd, TPWR = self.tpwr }
-  if now - self.plugAt >= self.bootDelay then
-    if self.hasV then t.RxBt = self.cells * (self.vcell - (self.armed and self.sag or 0)) end
-    if self.hasCurr then t.Curr = self.armed and self.amps or 0.3 end
-    if self.hasCapa then t.Capa = math.floor(self.mah) end
-    if self.hasFM then
-      t.FM = self.fs and "!FS!" or (self.armed and self.mode or (self.mode .. self.marker))
-    end
-  end
-  if self.gps then
-    t.GPS = { lat = self.gps.lat + self.north / 111195, lon = self.gps.lon }
-    t.Sats, t.GSpd, t.GAlt = 14, self.speed, self.alt
-  end
-  return t
-end
-
--- ---------------------------------------------------------------------------
--- world: rig + widget + quad
--- ---------------------------------------------------------------------------
-local function defaultOptions()
-  return { Cells = 0, CellWarn = 0, CellCrit = 0, LQWarn = 80, LQCrit = 50,
-           MarginWarn = 10, MarginCrit = 5, ArmSwitch = 0, ModeSwitch = 0,
-           Voice = 0, Accent = 0x8E1B24 }
-end
-
-local worlds = {}
-local function world(o)
-  o = o or {}
-  local rt = edgetx.new({ fs = o.fs, epoch = o.epoch, modelName = o.model or "BabyApe",
-                          fullScreen = o.fullScreen, root = ROOT })
-  if o.prepare then o.prepare(rt) end
-  rt.load()
-  local opts = defaultOptions()
-  for k, v in pairs(o.options or {}) do opts[k] = v end
-  local rec = rt.create(opts, o.zone)
-  check(rec.ok, "create failed: %s", tostring(rec.err))
-  local q = Quad.new(o.quad)
-  local w = { rt = rt, q = q, step = o.stepCs or 10, opts = opts }
-  function w.run(seconds, kind)
-    return rt.run(seconds, { stepCs = w.step, kind = kind, each = function(r)
-      q:step(w.step)
-      r.setSensors(q:sensors(r.now()))
-      if w.extra then w.extra(r) end
-    end })
-  end
-  function w.plug(o2) q:plug(rt.now(), o2) end
-  function w.unplug() q:unplug() end
-  function w.arm() q.armed = true end
-  function w.disarm() q.armed = false end
-  -- a standard flight: rest, arm, fly, disarm, rest
-  function w.flight(seconds, restAfter)
-    w.arm(); w.run(seconds); w.disarm(); w.run(restAfter or 6)
-  end
-  function w.app() return rt.findLocal("app") end
-  worlds[#worlds + 1] = rt
-  return w
-end
-
-local function healthy(rt)
-  check(not rt.disabled, "widget disabled: %s", tostring(rt.disabledBy))
-  check(#rt.limitHits == 0, "hit the CPU limit %d times", #rt.limitHits)
-  for _, kind in ipairs({ "create", "update", "refresh", "background" }) do
-    check(rt.max[kind] <= cpu.TARGET, "%s used %d instructions (ceiling %d)",
-          kind, rt.max[kind], cpu.TARGET)
-  end
-  local app = rt.findLocal("app")
-  check(app and not app.fatal, "core stopped: %s", app and tostring(app.fatal))
-end
-
-local function test(name, fn)
-  local before = #worlds
-  local ok, err = pcall(fn)
-  local worst = 0
-  for i = before + 1, #worlds do
-    local rt = worlds[i]
-    for _, v in pairs(rt.max) do if v > worst then worst = v end end
-    if ok then
-      local ok2, err2 = pcall(healthy, rt)
-      if not ok2 then ok, err = false, err2 end
-    end
-  end
-  results[#results + 1] = { name = name, ok = ok, err = err, worst = worst }
-  print(string.format("%s %-58s max %5d instr%s", ok and "ok  " or "FAIL", name, worst,
-                      ok and "" or ("\n     " .. tostring(err))))
-end
 
 -- ---------------------------------------------------------------------------
 -- scenarios
@@ -577,24 +406,87 @@ test("small zone: note to use App mode, logging still runs", function()
   eq(#rows(w.rt), 1, "rows")
 end)
 
-test("preview screen shows link, arm state and pack", function()
+test("long flight, radio off mid-air: at most the last minute is lost", function()
   local w = world()
   w.plug(); w.run(5)
-  w.arm(); w.run(10)
-  local shown = table.concat(w.rt.screenTexts(), "\n")
-  check(shown:find("ARMED (FM)", 1, true), "armed shown:\n%s", shown)
-  check(shown:find("4S", 1, true) and shown:find("500Hz", 1, true), "pack and rate:\n%s", shown)
+  local writes = {}
+  w.extra = function(rt)
+    local c = rt.fs.get(CUR)
+    if c and c ~= writes[#writes] then writes[#writes + 1] = c end
+  end
+  w.arm(); w.run(150)
+  -- checkpoints at the first arm, then every 60 s: three in 150 s
+  eq(#writes, 3, "checkpoints while armed")
+  local w2 = world({ fs = w.rt.fs, epoch = w.rt.clock.epoch + 600 })
+  w2.run(1)
+  local r = rows(w2.rt)
+  eq(#r, 1, "rows")
+  near(num(r[1].armed_s), 120, 1, "armed_s of the last checkpoint")
+  near(num(r[1].mah), 1800, 30, "mah of the last checkpoint")
+end)
+
+test("pack number and note: saved 3 s after the last change", function()
+  local w = world()
+  w.plug(); w.run(5)
+  w.flight(20, 6)
+  local app = w.app()
+  local s, now = app.session, w.rt.now()
+  check(s.setLabel(7, nil, now), "label set")
+  w.run(1)
+  s.setLabel(8, "crash", w.rt.now())        -- changed again within 3 s
+  w.run(2)
+  check(not w.rt.fs.get(CUR):find(",8,crash,", 1, true), "not yet saved")
+  w.run(1.5)
+  check(w.rt.fs.get(CUR):find(",8,crash,", 1, true), "checkpoint has the label:\n%s", w.rt.fs.get(CUR))
+  s.setLabel(nil, "", w.rt.now())           -- note cleared
+  w.unplug(); w.run(25)
+  local r = rows(w.rt)[1]
+  eq(r.pack, "8", "pack"); eq(r.note, "", "note cleared")
+end)
+
+test("note set after unplugging: still saved, then logged", function()
+  local w = world()
+  w.plug(); w.run(5)
+  w.flight(20, 6)
+  w.unplug(); w.run(2)
+  w.app().session.setLabel(3, "bad pack", w.rt.now())
+  w.run(4)
+  check(w.rt.fs.get(CUR):find(",3,bad pack,", 1, true), "saved while the link is down")
+  w.run(20)
+  local r = rows(w.rt)[1]
+  eq(r.pack, "3", "pack"); eq(r.note, "bad pack", "note")
 end)
 
 test("screen error: shown once, logging continues", function()
   local w = world()
-  local realBuild = w.rt.env.lvgl.build
-  w.rt.env.lvgl.build = function() return {} end   -- no named labels -> set() on nil
+  local realBuild, failed = w.rt.env.lvgl.build, 0
+  w.rt.env.lvgl.build = function(...)        -- the first build fails
+    failed = failed + 1
+    if failed == 1 then error("LVGL out of memory") end
+    return realBuild(...)
+  end
   w.plug(); w.run(5)
-  w.rt.env.lvgl.build = realBuild
+  eq(failed, 2, "builds: the failed one, then the error message only")
   w.flight(20, 6)
   w.unplug(); w.run(25)
-  check(w.rt.wgt.uiError ~= nil, "ui error recorded")
+  check(w.rt.wgt.uiError ~= nil and w.rt.wgt.uiError:find("out of memory", 1, true),
+        "ui error recorded: %s", tostring(w.rt.wgt.uiError))
+  check(w.rt.screen():find("logging continues", 1, true), "shown:\n%s", w.rt.screen())
+  eq(#rows(w.rt), 1, "rows")
+end)
+
+test("screen files missing: logging still runs", function()
+  local w = world({ prepare = function(rt)
+    local real = rt.env.loadScript
+    rt.env.loadScript = function(path, ...)
+      if path:find("/ui/") then return nil, "not found" end
+      return real(path, ...)
+    end
+  end })
+  w.plug(); w.run(5)
+  w.flight(20, 6)
+  w.unplug(); w.run(25)
+  check(w.rt.screen():find("ui/kit.lua", 1, true), "load error shown:\n%s", w.rt.screen())
   eq(#rows(w.rt), 1, "rows")
 end)
 
@@ -639,12 +531,4 @@ test("units: ELRS packet rates and sensitivity, 3.x and 4.x", function()
   eq(L.margin(-60, -105), 45, "margin")
 end)
 
--- ---------------------------------------------------------------------------
-local failed, worst = 0, 0
-for _, r in ipairs(results) do
-  if not r.ok then failed = failed + 1 end
-  if r.worst > worst then worst = r.worst end
-end
-print(string.format("\n%d tests, %d failed. Worst call: %d instructions (ceiling %d, limit %d).",
-                    #results, failed, worst, cpu.TARGET, cpu.LIMIT))
-if failed > 0 then os.exit(1) end
+W.finish()

@@ -17,7 +17,24 @@ local SCREEN = {
   "            0:",
   '               widgetName: "EdgeDeck"',
   "               widgetData: ",
+  "                  options: ",
 }
+-- EdgeDeck's option defaults (main.lua), as EdgeTX stores them. Without them
+-- EdgeTX keeps every option at 0: LQ and margin alerts off, accent black.
+local OPTIONS = {
+  { "Signed", "signedValue", 0 }, { "Signed", "signedValue", 0 }, { "Signed", "signedValue", 0 },
+  { "Signed", "signedValue", 80 }, { "Signed", "signedValue", 50 },
+  { "Signed", "signedValue", 10 }, { "Signed", "signedValue", 5 },
+  { "Unsigned", "unsignedValue", 0 }, { "Unsigned", "unsignedValue", 0 },
+  { "Bool", "boolValue", 0 }, { "Color", "color", "0x8E1B24" },
+}
+for i, o in ipairs(OPTIONS) do
+  local pad = "                     "
+  SCREEN[#SCREEN + 1] = pad .. (i - 1) .. ":"
+  SCREEN[#SCREEN + 1] = pad .. "   type: " .. o[1]
+  SCREEN[#SCREEN + 1] = pad .. "   value: "
+  SCREEN[#SCREEN + 1] = pad .. "      " .. o[2] .. ": " .. o[3]
+end
 
 local out, skipping, section = {}, false, nil
 for line in io.lines(path) do

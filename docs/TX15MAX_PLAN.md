@@ -1,10 +1,12 @@
 # EdgeDeck for RadioMaster TX15 Max: research notes and port plan
 
-Status 2026-12-14: research done, desktop test rig built, upstream bugs reproduced
-(§5), design settled (decisions D1–D33 in `DECISIONS.md`), logging core built and
-rig-tested (B1–B5 and B10 fixed there). Nothing here has run on a TX15 yet. Facts marked **[src]** were read from EdgeTX / ExpressLRS source code; **[web]** come
-from reviews and forum threads; **[est]** are estimates that must be measured
-(Phase 0) before acting on them.
+Status 2026-12-15: research done, desktop test rig built, upstream bugs reproduced
+(§5), design settled (decisions D1–D43 in `DECISIONS.md`), logging core and the
+four screens built, rig-tested and run in the TX15 simulator (B1–B5 and B10 fixed
+there). Alerts are next. Nothing here has run on a TX15 yet. Facts marked
+**[src]** were read from EdgeTX / ExpressLRS source code; **[web]** come from
+reviews and forum threads; **[est]** are estimates that must be measured (Phase 0)
+before acting on them.
 
 ---
 
@@ -200,8 +202,10 @@ reproduced (§5). Scenario tests for the new core are in `tests/core_test.lua`
 (connect, arm, flight, swap, link loss, GPS, a 5,000-row log, damaged files).
 Companion simulator (2.12.6, TX15): scripted runs (`tests/sim/`) put a whole
 replayed flight and a power-cut recovery through the real firmware; the log
-matched the rig (`docs/TESTING.md`). Still open: 3.0 profile runs, touch and
-key checks once the screens exist.
+matched the rig (`docs/TESTING.md`). **2026-12-15:** the four screens are built;
+`tests/ui_test.lua` covers them on the rig and `tests/sim/tour.ps1` walks them in
+the simulator with keys and taps. Still open: 3.0 profile runs, the wheel (not
+scriptable in the simulator so far), and everything on the real radio.
 
 Phases 1–3 below were written for porting upstream. They are superseded by the
 rewrite (D2) and its build order (D33: core, then screens, then alerts); the

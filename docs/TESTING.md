@@ -27,8 +27,18 @@ before anything touches a radio.
   after the link returns, a sensor keeps its old value until a new one
   arrives, and `getSourceValue()` tells whether it is fresh. Switches
   (`getSwitchValue`) can be set by tests.
-- **The screen.** An LVGL mock that records objects and keeps label text
-  current, so tests can assert what is on screen.
+- **The screen.** An LVGL mock that records objects and keeps label text,
+  colours and visibility current, so tests can read what is on screen and tap
+  or hold a button by name. It follows EdgeTX 2.12.6's `lvgl` code where that
+  code has caught us out:
+  - `lvgl.build` accepts only the parameters each object type knows, with the
+    right types; anything else raises the same `bad argument #-1 to 'build'`.
+  - An error inside a build that has a parent object leaves EdgeTX pointing
+    at that parent; once the parent is deleted, every later build fails. On
+    the simulator this froze the whole radio screen.
+  - `lvgl.clear(object)` only takes effect at the end of the frame, and then
+    also drops the callbacks of buttons built in that same frame. Pressing
+    such a button in a test fails.
 
 ## What it cannot check
 
@@ -62,7 +72,8 @@ through the real firmware without anyone at the PC:
 | `simtool.ps1` | Captures the simulator's windows and posts clicks and keys to them only (no other window is touched). |
 | `fly.ps1` | Opens the Telemetry Simulator, picks CRSF / ELRS, loads a CSV, plays it, and saves screen captures and copies of `/LOGS/EdgeDeck` at set times. |
 | `flight_4s.csv` | One 4S pack as an EdgeTX telemetry log (made by `make_flight.lua`): quad off, plugged in, armed 60 s with LQ down to 41 % and a 3 s link loss, disarmed, unplugged. |
-| `prep_model.lua` | Gives a fresh simulator model an App mode screen with EdgeDeck and no start-up warnings. |
+| `tour.ps1` | Walks through the screens (not full screen, FLY, BAT, LOG, a LOG detail, the filter, GPS) with key presses and taps, and saves each capture plus a 480 × 320 crop of the radio screen. |
+| `prep_model.lua` | Gives a fresh simulator model an App mode screen with EdgeDeck, its default settings, and no start-up warnings. |
 
 One-time setup:
 
@@ -89,6 +100,7 @@ Then, with a freshly started simulator:
 ```
 powershell -File tests/sim/fly.ps1 -SimPid <pid> -Sd <sd> -Out <folder>
 tests/run.sh replay tests/sim/flight_4s.csv     # the same flight on the rig
+powershell -File tests/sim/tour.ps1 -SimPid <pid> -Out <folder>   # the screens
 ```
 
 `tests/run.sh replay <csv>` plays any EdgeTX telemetry log through EdgeDeck on
@@ -105,7 +117,7 @@ simulator's Enter button instead (same long-press action in App mode).
   the Debug Output (F6). EdgeTX compiles `core/*.lua` to `.luac` on first load.
 - **App mode corner.** Until the widget is full screen, EdgeTX draws its menu
   button over the top-left corner, about 46 × 45 px. Screens keep it clear
-  (`CORNER_W`, `CORNER_H` in `main.lua`). A long press (Enter held) makes the
+  (`CORNER_W`, `CORNER_H` in `ui/kit.lua`). A long press (Enter held) makes the
   widget full screen and removes the button.
 - **Dark red text is hard to read on black.** The accent stays for the active
   tab and selection only (D28).
@@ -128,6 +140,38 @@ simulator's Enter button instead (same long-press action in App mode).
   file that is not there; that is expected and harmless.
 - **Link loss** shows as "No link for 1 s" within a second (ELRS LQ 0).
 
+### What the simulator showed (2026-12-15, the four screens)
+
+Captures are in [`screens/`](screens/).
+
+- **All four screens work on the firmware.** Not full screen, then full
+  screen; PAGE> to BAT and LOG; tapping a LOG row opens its detail and RTN
+  goes back; the filter switches to *This quad*; tapping the GPS and FLY tabs
+  switches screens. The Debug Output shows no Lua errors, and the simulator
+  used under 0.05 s of CPU time in 2 s while EdgeDeck waited.
+- **The flight replay on the screens.** `fly.ps1` with `flight_4s.csv`:
+  READY with the pack, link and GPS checks; the armed tiles (LQ turned red
+  at 42 %); the LINK LOST banner and its timer; back to READY with the pack
+  shown as used. FLY switches between its two layouts by showing and hiding them, not
+  by rebuilding, and that worked on the firmware. The row written matched the
+  earlier runs, and the last position was saved to `gps-BabyApe.txt`.
+- **A frozen screen, found and fixed.** Opening LOG once froze the whole radio
+  screen: keys dead, very little CPU. The cause was a table named `RIGHT` in
+  `ui/log.lua` that hid the `RIGHT` alignment constant, so one label got a
+  table as its alignment and `lvgl.build` raised an error. Because that build
+  had a parent box, EdgeTX kept pointing at the box; the error screen then
+  deleted the box, and every later build used the deleted object. EdgeDeck now
+  builds only at the top level (no parent boxes, see `ARCHITECTURE.md`), and
+  the rig now catches both the wrong parameter and the frozen state.
+- **Widget settings read as 0.** On a model set up by `prep_model.lua` (not
+  through the widget's settings page) every option read 0, and an Accent of 0
+  is black. `prep_model.lua` now writes the defaults, and EdgeDeck reads an
+  Accent of 0 as its default dark red (D43).
+- **Recovery after closing the simulator mid-session.** A session closed with
+  a pack still open was logged at the next start, with an empty rest voltage
+  (the pack was never unplugged); FLY then showed "1 pack logged since
+  start-up".
+
 ## Running
 
 Windows (no Lua installed): put the prebuilt Lua 5.3.6 binaries from
@@ -140,8 +184,9 @@ Linux/macOS: install Lua 5.3 from your package manager (`lua5.3`).
 Then, from the repo root:
 
 ```sh
-tests/run.sh                    # default: core_test
+tests/run.sh                    # default: core_test, then ui_test
 tests/run.sh core_test          # logging core: whole flights, scenario by scenario
+tests/run.sh ui_test            # the four screens: what they show, taps, cost
 tests/run.sh confirm_upstream   # reproduce the upstream bugs (report on stdout)
 tests/run.sh upstream_harness   # upstream's own contract tests, on its frozen code
 tests/run.sh replay <log.csv> [cells]   # a telemetry log through EdgeDeck, prints flights.csv
@@ -158,6 +203,13 @@ tests/run.sh replay <log.csv> [cells]   # a telemetry log through EdgeDeck, prin
   log. Each test checks the rows written to `/LOGS/EdgeDeck/flights.csv` and
   that no call came near the instruction limit (ceiling: 10,000 per call).
   The suite fails the run if any test fails.
+- **`ui_test`** runs the whole widget, screens included, and checks what each
+  screen shows: FLY before and while armed, the alert banner, the jump to FLY
+  on arming (and no rebuild while armed), PAGE and TELE, the view when not full
+  screen; BAT's numbers, pack number, notes and END PACK; LOG's totals, pages,
+  filter, detail view, a pack logged while it is open, damaged lines, an empty
+  card, and a 5,000-row log read in the background; GPS's position, distance
+  from home and QR code, and the last position kept across a restart.
 - **`confirm_upstream`** and **`upstream_harness`** run upstream's widget,
   frozen in `tests/upstream/EdgeDeck/`, for the bug report in
   `docs/reports/upstream-baseline.md`.
@@ -172,4 +224,7 @@ deliberate bugs were planted this way, one at a time: no freshness check after
 a swap, the `?` marker ignored, packs ending after 2 s, no duplicate check, no
 repair of a cut-off last line, capacity lost on a flight-controller reboot,
 failsafe read as disarm, a link gap not counted as armed time, `current.tmp`
-ignored. Every one made at least one test fail.
+ignored. Every one made at least one test fail. For the screens, putting back
+the `RIGHT` table from the frozen-screen bug makes four `ui_test` tests fail,
+and building a screen into a box cleared in the same frame (an earlier design)
+fails because its buttons lose their callbacks.

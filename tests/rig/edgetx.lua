@@ -209,14 +209,55 @@ end
 local GETTERS = { text = true, color = true, visible = true, pos = true,
                   size = true, opacity = true, bgColor = true, value = true }
 
+-- Object types and the parameters EdgeTX 2.12.6 accepts for them
+-- (radio/src/lua/lua_lvgl_widget.cpp: an unknown key raises "Invalid
+-- property"). Only the types EdgeDeck uses are checked.
+local COMMON = { x = 1, y = 1, w = 1, h = 1, color = 1, opacity = 1, visible = 1,
+                 size = 1, pos = 1, floating = 1, children = 1, type = 1, name = 1 }
+local function params(...)
+  local t = {}
+  for _, list in ipairs({ ... }) do for k in pairs(list) do t[k] = 1 end end
+  return t
+end
+local OBJECT = { flexFlow = 1, flexPad = 1, borderPad = 1, active = 1 }   -- LvglWidgetObject
+local BOX = params(OBJECT, { align = 1, scrollBar = 1, scrollDir = 1, scrollTo = 1, scrolled = 1 })
+-- Value types EdgeTX checks while building (luaL_checkinteger and friends:
+-- a wrong type raises "bad argument #-1 to 'build'").
+local function int(v) return math.type(v) == "integer" or (type(v) == "number" and v == math.floor(v)) end
+local function num(v) return type(v) == "number" end
+local function numOrFn(v) return type(v) == "number" or type(v) == "function" end
+local function textOrFn(v) return type(v) == "string" or type(v) == "number" or type(v) == "function" end
+local function fn(v) return type(v) == "function" end
+local function bool(v) return type(v) == "boolean" end
+local PARAM_TYPES = {
+  x = int, y = int, w = int, h = int, min = int, max = int,
+  color = numOrFn, textColor = numOrFn, font = numOrFn, opacity = numOrFn,
+  bgColor = num, align = num, cornerRadius = num, rounded = num, thickness = num,
+  scrollDir = num, scrollBar = bool, checked = bool, floating = bool,
+  filled = function(v) return type(v) == "boolean" or type(v) == "function" end,
+  text = textOrFn, data = function(v) return type(v) == "string" end,
+  press = fn, longpress = fn, get = fn, set = fn,
+}
+local PARAMS = {
+  label = { text = 1, font = 1, align = 1 },
+  box = BOX,
+  rectangle = params(BOX, { filled = 1, thickness = 1, rounded = 1 }),
+  button = params(OBJECT, { text = 1, font = 1, textColor = 1, cornerRadius = 1, press = 1,
+                            longpress = 1, checked = 1 }),
+  slider = params(OBJECT, { min = 1, max = 1, get = 1, set = 1 }),
+  qrcode = params(OBJECT, { data = 1, bgColor = 1 }),
+}
+
 local function makeLvgl(rt)
   local lib = {}
   local live = {}       -- getter callbacks evaluated after each refresh
   local nodes = {}      -- every node currently on screen
+  local pendingClear = {}
   rt.lvglStats = { builds = 0, clears = 0, objects = 0, sets = 0, maxCallbacks = 0 }
 
   local function makeRef(node)
     return {
+      _node = node,
       set = function(_, t)
         rt.lvglStats.sets = rt.lvglStats.sets + 1
         if type(t) ~= "table" then error("set() needs a table", 2) end
@@ -224,13 +265,31 @@ local function makeLvgl(rt)
       end,
       show = function() node.visible = true end,
       hide = function() node.visible = false end,
+      clear = function() lib.clear(node._ref) end,
     }
   end
 
-  local function walk(node, refs)
+  local function walk(node, refs, parent)
     if type(node) ~= "table" then error("LVGL node must be a table", 3) end
+    if rt.lvglFrozen then
+      error("LVGL build after a failed lvgl.build(parent, ...): on EdgeTX 2.12.6 this froze the UI", 4)
+    end
+    local allowed = PARAMS[node.type]
+    if allowed then
+      for k, v in pairs(node) do
+        if type(k) == "string" and not COMMON[k] and not allowed[k] and not k:find("^_") then
+          error("Invalid property '" .. k .. "' for " .. node.type, 4)
+        end
+        local want = PARAM_TYPES[k]
+        if want and not want(v) then
+          error(string.format("bad argument #-1 to 'build': %s.%s is a %s (%s %s)",
+                node.type, tostring(node.name), type(v), k, tostring(v)), 4)
+        end
+      end
+    end
     rt.lvglStats.objects = rt.lvglStats.objects + 1
     nodes[#nodes + 1] = node
+    node._parent = parent
     local shown = {}
     for k, v in pairs(node) do
       if type(v) == "function" and GETTERS[k] then
@@ -239,34 +298,100 @@ local function makeLvgl(rt)
       end
     end
     for k in pairs(shown) do node["_fn_" .. k] = node[k] end
-    if node.name and refs then refs[node.name] = makeRef(node) end
-    for _, child in ipairs(node.children or {}) do walk(child, refs) end
-  end
-
-  -- Evaluate getter callbacks the way EdgeTX's callRefs does: once per
-  -- frame, after refresh(), inside the same instruction budget.
-  function rt.callRefs()
-    for i = 1, #live do
-      local cb = live[i]
-      local v = cb.fn()
-      cb.node[cb.key .. "_value"] = v
-      if cb.key == "text" then cb.node.shownText = v end
+    node._ref = makeRef(node)
+    if node.name and refs then refs[node.name] = node._ref end
+    local kids = node.children or {}
+    node.children = nil
+    node._kids = {}
+    for _, child in ipairs(kids) do
+      node._kids[#node._kids + 1] = child
+      walk(child, refs, node)
     end
   end
 
-  function lib.clear()
-    rt.lvglStats.clears = rt.lvglStats.clears + 1
-    live, nodes = {}, {}
+  local function within(n, anc)
+    local p = n._parent
+    while p do
+      if p == anc then return true end
+      p = p._parent
+    end
+    return false
   end
 
-  function lib.build(tree)
+  -- Evaluate getter callbacks the way EdgeTX's callRefs does: once per
+  -- frame, after refresh(), inside the same instruction budget. Like EdgeTX
+  -- 2.12.6, a container cleared with lvgl.clear(obj) drops the Lua
+  -- references of ALL its children here, including children built after the
+  -- clear in the same frame: their press() callbacks stop working.
+  function rt.callRefs()
+    for _, c in ipairs(pendingClear) do
+      for _, n in ipairs(nodes) do
+        if within(n, c) then n._refsCleared = true end
+      end
+    end
+    pendingClear = {}
+    for i = 1, #live do
+      local cb = live[i]
+      if not cb.node._refsCleared then
+        local v = cb.fn()
+        cb.node[cb.key .. "_value"] = v
+        if cb.key == "text" then cb.node.shownText = v end
+      end
+    end
+  end
+
+  -- lvgl.clear() clears the whole widget at once; lvgl.clear(obj) deletes
+  -- obj's children now and drops their references at the end of the frame.
+  function lib.clear(ref)
+    rt.lvglStats.clears = rt.lvglStats.clears + 1
+    if ref == nil then
+      live, nodes, pendingClear = {}, {}, {}
+      return
+    end
+    local target = ref._node
+    local keepN, keepL = {}, {}
+    for _, n in ipairs(nodes) do if not within(n, target) then keepN[#keepN + 1] = n end end
+    for _, cb in ipairs(live) do if not within(cb.node, target) then keepL[#keepL + 1] = cb end end
+    nodes, live = keepN, keepL
+    target._kids = {}
+    pendingClear[#pendingClear + 1] = target
+  end
+
+  -- lvgl.build(tree) or lvgl.build(parentRef, tree).
+  -- EdgeTX 2.12.6 (api_colorlcd_lvgl.cpp, luaLvglBuild) sets a temporary
+  -- parent for the nested form and restores it only if the build finishes.
+  -- After an error inside it, objects built later are attached to that
+  -- parent; once it is deleted, the UI froze in the simulator. The rig
+  -- remembers this state and fails every later build.
+  function lib.build(a, b)
     rt.lvglStats.builds = rt.lvglStats.builds + 1
+    local parent, tree = nil, a
+    if b ~= nil then parent, tree = a._node, b end
     local refs = {}
     local before = #live
-    for _, node in ipairs(tree) do walk(node, refs) end
+    local ok, err = pcall(function()
+      for _, node in ipairs(tree) do
+        if parent then parent._kids[#parent._kids + 1] = node end
+        walk(node, refs, parent)
+      end
+    end)
+    if not ok then
+      if parent then rt.lvglFrozen = true end
+      error(err, 0)
+    end
     rt.lvglStats.maxCallbacks = math.max(rt.lvglStats.maxCallbacks, #live - before)
     return refs
   end
+
+  -- Visible on screen: the node and all its containers.
+  local function shownOnScreen(n)
+    while n do
+      if n.visible == false then return false end
+      n = n._parent
+    end
+    return true
+  end
+  rt.shownOnScreen = shownOnScreen
 
   for _, t in ipairs({ "label", "rectangle", "circle", "arc", "image", "qrcode",
                        "box", "button", "momentaryButton", "toggle", "slider",
@@ -285,22 +410,60 @@ local function makeLvgl(rt)
   function lib.isAppMode() return rt.fullScreen end
   function lib.exitFullScreen() rt.fullScreen = false end
 
-  -- Shown text of every label, for screen assertions.
+  -- Shown text of every label and button that is on screen (hidden
+  -- containers hide their children), for screen assertions.
   function rt.screenTexts()
     local out = {}
     for _, n in ipairs(nodes) do
       local t = n.shownText
       if t == nil and type(n.text) == "string" then t = n.text end
-      if t ~= nil and n.visible ~= false then out[#out + 1] = tostring(t) end
+      if t ~= nil and t ~= "" and shownOnScreen(n) then out[#out + 1] = tostring(t) end
     end
     return out
   end
+  function rt.screen() return table.concat(rt.screenTexts(), "\n") end
 
-  -- Press a node whose label text contains `needle` (buttons with press()).
   function rt.findNodes(pred)
     local out = {}
     for _, n in ipairs(nodes) do if pred(n) then out[#out + 1] = n end end
     return out
+  end
+
+  -- The visible node of `type` whose name or text is `key`.
+  function rt.find(key, typ)
+    for _, n in ipairs(nodes) do
+      if (typ == nil or n.type == typ) and (n.name == key or n.text == key)
+         and shownOnScreen(n) then
+        return n
+      end
+    end
+    return nil
+  end
+
+  -- Tap a button (by name or text), as EdgeTX does it: the callback runs
+  -- between frames, outside refresh(), with no instruction budget of its own
+  -- worth measuring (EdgeDeck's callbacks only record what was asked).
+  local function fire(key, which)
+    local n = rt.find(key, "button")
+    if not n then error("no visible button '" .. tostring(key) .. "'\n" .. rt.screen(), 3) end
+    if n._refsCleared then
+      error("button '" .. key .. "' lost its callbacks (cleared and built in one frame)", 3)
+    end
+    local fn = n[which]
+    if fn then fn() end
+    return n
+  end
+  function rt.press(key) return fire(key, "press") end
+  function rt.longpress(key) return fire(key, "longpress") end
+
+  -- Move a slider to `value` (touch drag or wheel edit).
+  function rt.slide(key, value)
+    local n = rt.find(key, "slider")
+    if not n then error("no visible slider '" .. tostring(key) .. "'", 2) end
+    if n._refsCleared then error("slider '" .. key .. "' lost its callbacks", 2) end
+    n.set(value)
+    n.value = n.get()
+    return n
   end
 
   return setmetatable(lib, {
