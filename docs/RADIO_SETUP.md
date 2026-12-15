@@ -1,13 +1,37 @@
 # Setting up the radio and quads for EdgeDeck
 
-For a RadioMaster TX15 Max flying Betaflight quads over ExpressLRS. The radio
-ships with EdgeTX 3.0 and ExpressLRS 3.5.5 on its internal module (per
-[Oscar Liang's review](https://oscarliang.com/radiomaster-tx15-max/)). Menu names
-below are taken from the EdgeTX 2.12.6 and ExpressLRS 4.1 source code and have
-not been checked on a real TX15 yet; EdgeTX 3.0 may word some of them
-differently.
+For a RadioMaster TX15 Max flying Betaflight quads over ExpressLRS. Ours arrived
+in December 2026 with EdgeTX 2.12.2 and ExpressLRS 4.1.0 on its internal module
+(2.4 GHz, 333 Hz). Early reviews mention EdgeTX 3.0 and ExpressLRS 3.5.5, so
+check yours. Menu names below are taken from the EdgeTX 2.12.6 and ExpressLRS
+4.1 source code and have not been checked on a real TX15 yet.
 
-## 0. A new radio: storage, backup and reset
+## 0. A new radio: firmware, storage, backup and reset
+
+**Firmware first.** Update to the latest stable EdgeTX before setting anything
+up; EdgeDeck is built and tested on 2.12.6. The TX15 (an STM32H7 radio) updates
+by copying one UF2 file, which brings the bootloader up to date as well
+([EdgeTX manual](https://manual.edgetx.org/installing-and-updating-edgetx/updating-your-stm32h7-radio)):
+
+1. Download `edgetx-firmware-v2.12.6.zip` from the
+   [release page](https://github.com/EdgeTX/edgetx/releases/tag/v2.12.6) (SHA-256
+   `cd53d4c03c2bc97dc9cf3007b7148a0462193151e333b05045ecc26fe694eb40`) and take
+   `tx15-d218bfe.uf2` out of it. The TX15 Max uses the TX15 file.
+2. Charge the radio. Switch it off.
+3. Hold both horizontal trims inward (towards the middle of the radio) and
+   press the power
+   button: the radio starts in its bootloader.
+4. Connect it with a USB-A to USB-C cable (not C-to-C). A drive named
+   `EDGETX_UF2` appears.
+5. Copy the `.uf2` file onto that drive. The radio's screen shows the progress.
+   Do not unplug while it runs.
+6. When it is done, eject the drive and unplug. The radio restarts with the new
+   firmware and bootloader. Check **SYS → Version**.
+
+If the `EDGETX_UF2` drive runs out of space, EdgeTX suggests DFU mode with
+Companion 2.12 or later (**Radio → Write Firmware to Radio**), or asking on its
+Discord for a recovery file. The update does not touch the storage contents
+(settings, models, sounds, scripts).
 
 **Storage.** The TX15 Max has 4 GB of onboard flash (about 3.6 GB usable). No
 SD card is needed: the firmware drives the onboard chip exactly like an SD card
@@ -34,17 +58,11 @@ anything. That copy is also the way back if something goes wrong.
    full range.
 4. In **SYS → Radio Setup** set the date and time (the log uses them), and the
    stick mode you fly.
-5. Compare the new `RADIO/radio.yml` with the backup's, and put back any
-   hardware setting the factory had set differently (switch types, pots,
+5. Optional: compare the new `RADIO/radio.yml` with the backup's, and put back
+   any hardware setting the factory had set differently (switch types, pots,
    internal module).
 
 Sounds, scripts and themes on the drive stay as they are.
-
-**Firmware.** Keep the EdgeTX version the radio came with unless something
-fails: flashing firmware is the only step here that can leave the radio
-unusable (H7 radios update by UF2 file or Companion 2.12+, not like older
-radios). EdgeDeck is checked against the radio's exact version in the
-simulator before it is installed.
 
 Sections 1–3 are done once per quad; each takes a few minutes.
 
