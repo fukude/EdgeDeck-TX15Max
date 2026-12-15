@@ -154,6 +154,7 @@ other decision.
 - **D34 Touch targets 44–47 px** (amends D20): tabs 47 px high, buttons and LOG
   rows 44–46 px, about 6.5–7 mm. A full 48 px everywhere would fit only three LOG
   rows on a page instead of four. Every target is at least 56 px wide.
+  *Confirmed by the user on 2026-12-15.*
 - **D35 Saving while armed** (amends D16): the checkpoint file is also rewritten
   every 60 s while armed, and 3 s after the last change to the pack number or
   note. It is one line of about 150 bytes, written as a new file and then

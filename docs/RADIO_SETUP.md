@@ -1,11 +1,52 @@
 # Setting up the radio and quads for EdgeDeck
 
-For a RadioMaster TX15 Max on EdgeTX 2.12, flying Betaflight quads over ExpressLRS.
-Menu names are taken from the EdgeTX 2.12.6 and ExpressLRS 4.1 source code. They
-have not been checked on a real TX15 yet, and EdgeTX 3.0 may word some of them
+For a RadioMaster TX15 Max flying Betaflight quads over ExpressLRS. The radio
+ships with EdgeTX 3.0 and ExpressLRS 3.5.5 on its internal module (per
+[Oscar Liang's review](https://oscarliang.com/radiomaster-tx15-max/)). Menu names
+below are taken from the EdgeTX 2.12.6 and ExpressLRS 4.1 source code and have
+not been checked on a real TX15 yet; EdgeTX 3.0 may word some of them
 differently.
 
-Do the steps once per quad. Each takes a few minutes.
+## 0. A new radio: storage, backup and reset
+
+**Storage.** The TX15 Max has 4 GB of onboard flash (about 3.6 GB usable). No
+SD card is needed: the firmware drives the onboard chip exactly like an SD card
+(`diskio_sdio.cpp`: SDMMC1 onboard, SDMMC2 for the card slot), with the same
+folders (`RADIO`, `MODELS`, `WIDGETS`, `SCRIPTS`, `SOUNDS`, `LOGS`). A microSD
+card in the slot replaces the onboard storage while it is inserted, so settings,
+models and logs on the onboard flash are not visible then.
+
+**Reaching it from a PC.** Connect a USB-A to USB-C cable (EdgeTX's H7
+instructions advise against C-to-C) and choose **USB Storage** on the radio. The
+storage appears as a drive.
+
+**Backup.** Copy the whole drive to a folder on the PC before changing
+anything. That copy is also the way back if something goes wrong.
+
+**Factory reset.** EdgeTX keeps all radio settings in `RADIO/` and all models in
+`MODELS/`; there is no reset menu. To reset:
+
+1. Back up the drive (above).
+2. Delete everything inside `RADIO/` and `MODELS/` (keep the folders), eject the
+   drive and unplug.
+3. Power on. EdgeTX reports that the settings are missing, creates defaults and
+   asks for calibration: sticks centred, then every stick and pot through its
+   full range.
+4. In **SYS → Radio Setup** set the date and time (the log uses them), and the
+   stick mode you fly.
+5. Compare the new `RADIO/radio.yml` with the backup's, and put back any
+   hardware setting the factory had set differently (switch types, pots,
+   internal module).
+
+Sounds, scripts and themes on the drive stay as they are.
+
+**Firmware.** Keep the EdgeTX version the radio came with unless something
+fails: flashing firmware is the only step here that can leave the radio
+unusable (H7 radios update by UF2 file or Companion 2.12+, not like older
+radios). EdgeDeck is checked against the radio's exact version in the
+simulator before it is installed.
+
+Sections 1–3 are done once per quad; each takes a few minutes.
 
 ## 1. One EdgeTX model per quad
 
@@ -80,7 +121,8 @@ a GPS or current sensor to a quad.
 
 EdgeDeck is designed for the full 480×320 screen only.
 
-1. Copy the `EdgeDeck` folder to `/WIDGETS/` on the radio's SD card.
+1. Copy the `EdgeDeck` folder to `/WIDGETS/` on the radio's storage (the onboard
+   flash, or the SD card if one is inserted). Copy only that folder.
 2. With the quad's model selected, open the quick menu, choose **UI Setup**, then
    the first screen, and set **Layout** to **App mode**. App mode gives one widget
    the whole screen and hides the EdgeTX top bar and trims.
