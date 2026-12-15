@@ -8,7 +8,8 @@ upstream EdgeDeck at commit `c3ebdc0` (V0.1 plus TX16S MK3 support).
 
 The TX15 Max rewrite is under way: the logging core and the four screens are
 built, rig-tested and have run in the EdgeTX 2.12.6 TX15 simulator; the alerts
-are not built yet. Nothing has run on a radio.
+are not built yet. It starts on a real TX15 Max (2026-12-15); no flight has been
+logged there yet.
 
 ### Added
 - The four screens (`EdgeDeck/ui/`), in the App mode layout with a header
@@ -32,7 +33,7 @@ are not built yet. Nothing has run on a radio.
   off mid-air loses at most the last minute. A pack number or note is saved
   3 s after the last change.
 - Decisions D34–D43 (build notes for the screens) in `docs/DECISIONS.md`.
-- `tests/ui_test.lua`: 17 tests of what each screen shows, taps and holds,
+- `tests/ui_test.lua`: 18 tests of what each screen shows, taps and holds,
   and cost, including a 5,000-row log read in the background. The rig's LVGL
   now rejects what EdgeTX's `lvgl.build` rejects and models the frozen screen
   described under Fixed. Shared test setup moved to `tests/world.lua`.
@@ -109,6 +110,9 @@ are not built yet. Nothing has run on a radio.
   regenerated with it; its conclusions are unchanged.
 
 ### Fixed
+- FLY showed a green READY on Betaflight 4.5 and older while the quad refused to
+  arm (`!ERR*`, up to 4.4) or had no GPS fix yet (`WAIT*`). It now shows ARMING
+  BLOCKED and WAITING FOR GPS. Logging was not affected.
 - Documentation: Betaflight has no `crsf_telemetry_mode` setting. The `FM`
   sensor is sent by default; the setting to check is `telemetry_disabled_mode`.
 - Upstream bugs fixed by the new core (rig-tested): log rewritten and truncated

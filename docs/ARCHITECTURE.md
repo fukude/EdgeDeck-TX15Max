@@ -5,7 +5,8 @@ sessions, the log file and crash recovery are in `EdgeDeck/core/`; the four
 screens FLY, BAT, LOG and GPS are in `EdgeDeck/ui/`. Both pass the rig's
 scenario tests and have run in the EdgeTX 2.12.6 TX15 simulator (real
 firmware: a whole flight, a power-cut recovery, every screen by touch and
-keys; results in [`TESTING.md`](TESTING.md)), but not yet on a radio. Alerts
+keys; results in [`TESTING.md`](TESTING.md)). It starts on a real TX15 Max
+(2026-12-15); no flight has been logged there yet. Alerts
 are next. Upstream's code is
 frozen in `tests/upstream/EdgeDeck/` for the bug report, and its own
 technical notes are in [`upstream/README_technical.md`](upstream/README_technical.md).

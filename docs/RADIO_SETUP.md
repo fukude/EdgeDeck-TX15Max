@@ -215,6 +215,33 @@ under the wrong name.
 If a quad no longer connects, check that its model is selected. You can also
 switch Model Match off again in the same menu.
 
+### Copying the finished model to the next quad
+
+A copy keeps everything, including the receiver number and the first quad's
+sensors, so change these on each copy (props off):
+
+1. Long-press **MDL**, tap the finished model, **Duplicate model**. Tap the copy
+   and choose **Select model**.
+2. **MDL → Setup**: new **Name**, and under **Internal RF** the next free
+   **Receiver No.**
+3. **MDL → Telemetry → Delete all** (the copied sensors are the first quad's).
+4. Power the quad. Once it connects, press **Discover new**, wait ten seconds,
+   then **Stop**.
+5. **SYS → ExpressLRS**: check the packet rate, because ExpressLRS stores its
+   settings per receiver number and a new number starts from defaults. Then set
+   **Model Match** to **On** while the quad is connected.
+
+### Checking a quad without Betaflight
+
+EdgeDeck's FLY screen shows Betaflight's flight mode while disarmed, so the mode
+switch can be checked without a cable: `HOR`, `ANGL` (`STAB` up to Betaflight
+4.5), and `AIR` or `ACRO`. Seeing a flight mode and a pack voltage there also
+shows that both telemetry settings in section 2 are right. A quad with GPS shows
+`WAIT` instead of the mode until it has a fix (Betaflight 4.5 and older).
+
+**Failsafe test, every quad, props off:** arm, raise the throttle a little and
+switch the radio off. The motors must stop within a few seconds.
+
 ## 2. Telemetry: what EdgeDeck reads
 
 Everything EdgeDeck shows comes from telemetry sensors that EdgeTX discovers.
@@ -254,8 +281,9 @@ a GPS or current sensor to a quad.
 
 ## 3. Putting EdgeDeck on the screen
 
-*EdgeDeck is in development: it has run in the EdgeTX 2.12.6 simulator, not
-yet on a radio, and it has no alerts yet.*
+*EdgeDeck is in development: it has run in the EdgeTX 2.12.6 simulator and, since
+2026-12-15, starts on a real TX15 Max. No flight has been logged on the radio yet,
+and it has no alerts yet.*
 
 EdgeDeck is designed for the full 480×320 screen only.
 
@@ -269,3 +297,20 @@ EdgeDeck is designed for the full 480×320 screen only.
    Hold **RTN** to hand them back to EdgeTX.
 
 Repeat step 2–3 for each model, or set it up once and then duplicate that model.
+
+**The widget's settings.** The defaults are right for every quad here; leave the
+form as it is. A duplicated model takes its settings along.
+
+| Setting | Leave at | Meaning |
+| --- | --- | --- |
+| Cells | 0 | Detects the cell count per pack, LiHV included |
+| CellWarn / CellCrit | 0 / 0 | 3.50 / 3.30 V per cell, on 1S 3.30 / 3.10 V. To set your own, enter hundredths of a volt: 350 is 3.50 V |
+| LQWarn / LQCrit | 80 / 50 | Link quality in % |
+| MarginWarn / MarginCrit | 10 / 5 | Signal margin in dB |
+| ArmSwitch | none | Only for a quad without the `FM` sensor |
+| ModeSwitch, Voice | none, off | For the alerts, which are not built yet |
+| Accent | dark red | Highlight colour |
+
+**Updating EdgeDeck.** Delete the `EdgeDeck` folder in `/WIDGETS/` and copy the
+new one there, so no old compiled files stay behind. Logs (`/LOGS/EdgeDeck/`) and
+the settings (in the model) are kept.

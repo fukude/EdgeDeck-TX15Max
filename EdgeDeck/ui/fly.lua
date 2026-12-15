@@ -84,6 +84,11 @@ local function status(ctx)
     local fm = snap.fm
     if not fm then return "CONNECTED", C.text, "Waiting for the flight mode" end
     if fm == "!FS!" then return "FAILSAFE", C.crit, "Betaflight reports failsafe" end
+    -- Betaflight up to 4.5 puts the reason in the text and still ends it in
+    -- "*": "!ERR*" = arming blocked (up to 4.4), "WAIT*" = no GPS fix yet.
+    local old = string.sub(fm, 1, 4)
+    if old == "!ERR" then return "ARMING BLOCKED", C.warn, "See Betaflight's arming flags" end
+    if old == "WAIT" then return "WAITING FOR GPS", C.warn, "No GPS fix yet" end
     local last = string.sub(fm, -1)
     if last == "*" then return "READY", C.ready, "Flight mode " .. fm end
     if last == "!" then return "ARMING BLOCKED", C.warn, "Flight mode " .. fm .. "  (see Betaflight's arming flags)" end

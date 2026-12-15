@@ -89,6 +89,17 @@ test("FLY disarmed: status from Betaflight and the preflight checks", function()
   shows(w, "ARMING BLOCKED")
 end)
 
+test("FLY disarmed: Betaflight 4.5 and older never look READY when they are not", function()
+  local w = world()
+  w.plug(); w.q.marker = ""
+  w.q.mode = "!ERR*"; w.run(5)
+  shows(w, "ARMING BLOCKED"); hides(w, "READY")
+  w.q.mode = "WAIT*"; w.run(1)
+  shows(w, "WAITING FOR GPS"); hides(w, "READY")
+  w.q.mode = "STAB*"; w.run(1)
+  shows(w, "READY"); shows(w, "Flight mode STAB*")
+end)
+
 test("FLY armed: big tiles; link lost while armed: banner", function()
   local w = world()
   w.plug(); w.run(5)
