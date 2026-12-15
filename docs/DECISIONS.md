@@ -246,3 +246,6 @@ Betaflight telemetry through the ELRS receiver.
   - The header shows the radio's battery as a symbol with its voltage.
   - The borders of buttons and the slider's colour come from the EdgeTX theme,
     which EdgeDeck does not change.
+- **D48 LED extras stay outside EdgeDeck**: the user wants no LED features in
+  EdgeDeck, but asked for a throttle bar on the six buttons. It is a separate
+  EdgeTX RGB script in `extras/`, installed only if wanted.

@@ -12,6 +12,8 @@ are not built yet. It starts on a real TX15 Max (2026-12-15); no flight has been
 logged there yet.
 
 ### Added
+- `extras/SCRIPTS/RGBLED/thrbar.lua`: a throttle bar on the six buttons above the
+  screen, as a separate EdgeTX RGB script (D48). EdgeDeck itself controls no LEDs.
 - A richer look that stays understated (D47): state markers and thin gauges
   instead of coloured text, the lowest V/cell and LQ and the flight mode while
   armed, and a voltage trace of the whole pack on FLY and BAT

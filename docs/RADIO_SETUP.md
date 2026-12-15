@@ -357,3 +357,22 @@ form as it is. A duplicated model takes its settings along.
 **Updating EdgeDeck.** Delete the `EdgeDeck` folder in `/WIDGETS/` and copy the
 new one there, so no old compiled files stay behind. Logs (`/LOGS/EdgeDeck/`) and
 the settings (in the model) are kept.
+
+## 4. Extra: throttle bar on the buttons
+
+[`extras/SCRIPTS/RGBLED/thrbar.lua`](../extras/SCRIPTS/RGBLED/thrbar.lua) lights
+the six buttons above the screen with the throttle stick: three at 50 %, six at
+100 %, with the next one fading in. It is separate from EdgeDeck, which controls
+no LEDs, and it changes no channel. Checked in the EdgeTX 2.12.6 simulator, not
+yet on the radio.
+
+1. Copy `thrbar.lua` to `/SCRIPTS/RGBLED/` on the radio.
+2. **MDL → Setup → Customizable Switches**: set the type of **SW1** to **SW6** to
+   **None**. They then no longer work as switches in this model. To keep one as a
+   switch, leave its type and turn on **Allow Lua override** for both its colours.
+   Repeat for every model.
+3. Long-press **SYS → Global Functions**, add one: trigger **ON**, function **RGB
+   leds**, value **thrbar**, repeat **On**, enabled.
+
+The colour is in the script's `local R, G, B = 160, 0, 0` line. A second function
+for the stick rings (for example `red`) can run next to it.
