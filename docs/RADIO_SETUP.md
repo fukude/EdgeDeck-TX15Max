@@ -172,7 +172,12 @@ power cycles. Ways out, easiest first:
 
 1. **Same phrase on the radio.** If the receivers were flashed with a phrase,
    flash the TX15's module with that phrase (Configurator, *Binding phrase*
-   field). Every quad then connects without being touched.
+   field). Every quad then connects without being touched. The Configurator
+   refuses phrases under 6 characters; the module's own web page does not
+   (ExpressLRS 3.6.4, `scan.js`): **SYS → ExpressLRS → WiFi Connectivity →
+   Enable WiFi**, join `ExpressLRS TX` (password `expresslrs`), open
+   `http://10.0.0.1`, **Options** tab, type the phrase (capitals matter),
+   **Save**, **Reboot**. Reflashing the module later clears it.
 2. **New phrase on the receiver.** Its web page (wait about 60 s with the radio
    off until the LED blinks fast, join `ExpressLRS RX`, password `expresslrs`,
    open `http://10.0.0.1`) has a binding phrase field from 3.0 on. Saving it
