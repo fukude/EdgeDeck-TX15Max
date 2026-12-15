@@ -135,6 +135,19 @@ AETR. In **MDL → Mixes**:
 | CH5 (AUX1, arm) | Source **MAX**, weight −100; then source **MAX**, weight +100, switch **SD↓**, multiplex **Replace** | 1000 µs unless SD is fully down, then 2000 µs |
 | CH6 (AUX2, modes) | Source **SA**, weight 100 | SA up 1000 µs, middle 1500 µs, down 2000 µs |
 
+How to enter them in EdgeTX 2.12 (`model_mixes.cpp`, `mixer_edit.cpp`):
+
+1. **First line:** tap the wide **+** button under the list and pick **CH5**.
+   In the editor set **Source** to **MAX** (filter **Other**) and **Weight** to
+   −100 (tap the weight, then **+/-**). Leave with RTN.
+2. **Second line:** tap the CH5 line and choose **Insert after**. Set **Source**
+   **MAX**, **Weight** 100, **Switch** **SD↓**. Tap the wide gear button at the
+   bottom of the editor and set **Multiplex** to **Replace**. Leave with RTN.
+3. **CH6:** **+** button, **CH6**, **Source** **SA** (filter **Switches**),
+   **Weight** 100.
+4. Check in the channel monitor (long-press TELE): CH5 jumps to +100 only with
+   SD fully down; CH6 shows −100 / 0 / +100 for SA up / middle / down.
+
 ExpressLRS sends CH5 as on/off, so SD's middle position must not count as
 armed; the two lines above make sure it cannot. In Betaflight's **Modes** tab,
 with the quad connected and props off:
