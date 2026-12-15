@@ -126,6 +126,7 @@ marked ✓.
 | `core/logread.lua` ✓ | Reads `flights.csv` backwards in 1 KB chunks into an index of byte offsets, with totals; reads single rows by offset (LOG screen). |
 | `core/gpsstore.lua` ✓ | Last known GPS position per model on the card (D26). |
 | `ui/kit.lua` ✓ | Layout constants, palette (D28), node constructors, change-only view helpers, number formatting. |
+| `ui/trace.lua` ✓ | Voltage trace of the current pack for FLY and BAT: at most 48 points, reused tables, called in its own `pcall` so it can never stop logging (D47). |
 | `ui/shell.lua` ✓ | Header (model, radio battery, clock), tab bar, building, input (PAGE keys, TELE, RTN, button actions), D27. |
 | `ui/fly.lua` ✓ | FLY (D23): disarmed status and preflight checks; armed tiles and the link-lost banner. |
 | `ui/bat.lua` ✓ | BAT (D24): this pack's numbers, pack number slider, note buttons, hold-to-confirm END PACK. |

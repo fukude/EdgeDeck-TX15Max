@@ -232,7 +232,16 @@ local function bool(v) return type(v) == "boolean" end
 local PARAM_TYPES = {
   x = int, y = int, w = int, h = int, min = int, max = int,
   color = numOrFn, textColor = numOrFn, font = numOrFn, opacity = numOrFn,
-  bgColor = num, align = num, cornerRadius = num, rounded = num, thickness = num,
+  bgColor = num, align = num, cornerRadius = num, thickness = num,
+  rounded = function(v) return type(v) == "number" or type(v) == "boolean" end,
+  -- luaL_checkunsigned for each point; a line needs at least two
+  pts = function(v)
+    if type(v) ~= "table" or #v < 2 then return false end
+    for _, p in ipairs(v) do
+      if not (int(p[1]) and int(p[2]) and p[1] >= 0 and p[2] >= 0) then return false end
+    end
+    return true
+  end,
   scrollDir = num, scrollBar = bool, checked = bool, floating = bool,
   filled = function(v) return type(v) == "boolean" or type(v) == "function" end,
   text = textOrFn, data = function(v) return type(v) == "string" end,
@@ -246,6 +255,7 @@ local PARAMS = {
                             longpress = 1, checked = 1 }),
   slider = params(OBJECT, { min = 1, max = 1, get = 1, set = 1 }),
   qrcode = params(OBJECT, { data = 1, bgColor = 1 }),
+  line = { pts = 1, rounded = 1, thickness = 1 },
 }
 
 local function makeLvgl(rt)
@@ -261,6 +271,12 @@ local function makeLvgl(rt)
       set = function(_, t)
         rt.lvglStats.sets = rt.lvglStats.sets + 1
         if type(t) ~= "table" then error("set() needs a table", 2) end
+        for k, v in pairs(t) do
+          local want = PARAM_TYPES[k]
+          if want and not want(v) then
+            error(string.format("bad argument to 'set': %s.%s (%s %s)", node.type, tostring(node.name), k, tostring(v)), 2)
+          end
+        end
         for k, v in pairs(t) do node[k] = v end
       end,
       show = function() node.visible = true end,

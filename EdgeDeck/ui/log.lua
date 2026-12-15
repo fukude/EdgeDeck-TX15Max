@@ -88,10 +88,14 @@ local function buildList(ctx)
     local y = ROW_Y + (i - 1) * ROW_DY
     t[#t + 1] = K.button("row" .. i, 8, y, W - 16, ROW_H, "",
                          function() st.pending = "open"; st.pendingArg = i end)
+    -- marker: grey, amber for a low pack, red after a crash (a line, so
+    -- taps go through it to the row button)
+    local my = K.TOP + y
+    t[#t + 1] = K.line("m" .. i, { { 15, my + 10 }, { 15, my + ROW_H - 10 } }, C.line, 3)
     -- labels are not clickable: taps go through to the row button
-    t[#t + 1] = K.label("a" .. i, 18, y + 3, 250, 20, "")
+    t[#t + 1] = K.label("a" .. i, 26, y + 3, 242, 20, "")
     t[#t + 1] = K.label("b" .. i, 272, y + 3, 190, 20, "", C.text, 0, RIGHT)
-    t[#t + 1] = K.label("c" .. i, 18, y + 24, 250, 16, "", C.dim, SMLSIZE)
+    t[#t + 1] = K.label("c" .. i, 26, y + 24, 242, 16, "", C.dim, SMLSIZE)
     t[#t + 1] = K.label("d" .. i, 272, y + 24, 190, 16, "", C.dim, SMLSIZE, RIGHT)
   end
   return t
@@ -186,7 +190,7 @@ function S.update(ctx)
     local off = rd.offset(mine, (st.page - 1) * ROWS + i)
     local has = off ~= nil
     K.show(v, "row" .. i, has)
-    for _, k in ipairs({ "a", "b", "c", "d" }) do K.show(v, k .. i, has) end
+    for _, k in ipairs({ "m", "a", "b", "c", "d" }) do K.show(v, k .. i, has) end
     if has and st.shown[i] ~= off then
       local text = rd.row(off)
       if text then
@@ -200,6 +204,9 @@ function S.update(ctx)
         if f[22] and f[22] ~= "" then d = d .. "   " .. f[22] end
         K.text(v, "d" .. i, d)
         K.color(v, "d" .. i, (f[22] == "crash" or f[22] == "bad pack") and C.warn or C.dim)
+        local _, crit = ctx.app.pack.thresholds(tonumber(f[5]), ctx.opts.CellWarn, ctx.opts.CellCrit)
+        K.color(v, "m" .. i, (f[22] == "crash") and C.crit
+                or ((f[22] == "bad pack" or (vmin and vmin < crit)) and C.warn or C.line))
       end
     elseif not has then
       st.shown[i] = nil

@@ -225,3 +225,24 @@ Pocket on ExpressLRS 3.1 with no per-quad models, so every receiver runs 3.x.
 One quad flies a DJI O4 Wide air unit. Current sensors: unknown. Telemetry
 discovery: not done yet. Radio-side, analog and DJI quads look the same: both send
 Betaflight telemetry through the ELRS receiver.
+
+## Interface round (2026-12-15)
+
+- **D47 Richer, still minimal** (asked for by the user after the first day on
+  the radio: "a bit richer while still keeping the minimalistic look", no
+  clutter). My choices, open to change:
+  - Colour moves from the text to small markers and thin gauges: values are
+    off-white, a marker at the row's left edge carries the state. Text turns
+    amber or red only when something is wrong (refines D28).
+  - Gauges for V/cell, LQ and satellites. The voltage gauge runs from the
+    critical voltage to 4.20 V; it is not a battery percentage.
+  - FLY armed also shows the lowest V/cell and LQ so far, the flight mode, and
+    a voltage trace of the whole pack. The trace's bottom edge is the critical
+    voltage. The LINK LOST banner takes its place.
+  - BAT shows the same trace next to start, lowest and current V/cell.
+  - LOG rows have a marker: amber for a pack below the critical voltage or noted
+    BAD PACK, red for CRASH. FLY's LOG line adds the last pack's time and lowest
+    V/cell.
+  - The header shows the radio's battery as a symbol with its voltage.
+  - The borders of buttons and the slider's colour come from the EdgeTX theme,
+    which EdgeDeck does not change.

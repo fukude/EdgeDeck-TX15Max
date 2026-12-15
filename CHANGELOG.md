@@ -12,6 +12,11 @@ are not built yet. It starts on a real TX15 Max (2026-12-15); no flight has been
 logged there yet.
 
 ### Added
+- A richer look that stays understated (D47): state markers and thin gauges
+  instead of coloured text, the lowest V/cell and LQ and the flight mode while
+  armed, and a voltage trace of the whole pack on FLY and BAT
+  (`EdgeDeck/ui/trace.lua`). The trace is only drawn, never logged, and a fault
+  in it cannot stop logging.
 - The four screens (`EdgeDeck/ui/`), in the App mode layout with a header
   (model, radio battery, clock) and a tab bar. Hold ENTER for full screen;
   then PAGE switches screens and TELE jumps to FLY. Arming jumps to FLY.
@@ -33,7 +38,7 @@ logged there yet.
   off mid-air loses at most the last minute. A pack number or note is saved
   3 s after the last change.
 - Decisions D34–D43 (build notes for the screens) in `docs/DECISIONS.md`.
-- `tests/ui_test.lua`: 19 tests of what each screen shows, taps and holds,
+- `tests/ui_test.lua`: 21 tests of what each screen shows, taps and holds,
   and cost, including a 5,000-row log read in the background. The rig's LVGL
   now rejects what EdgeTX's `lvgl.build` rejects and models the frozen screen
   described under Fixed. Shared test setup moved to `tests/world.lua`.

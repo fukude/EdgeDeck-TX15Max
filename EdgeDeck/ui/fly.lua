@@ -1,8 +1,10 @@
--- FLY screen (D23). Disarmed: one large status line from Betaflight and the
--- preflight checks (pack, link, GPS, logging). Armed: three large tiles
--- (V/cell, armed time, LQ) and a row of smaller ones (signal margin,
--- current and mAh, TX power). Both layouts are built when FLY opens and
--- arming only switches which one is visible.
+-- FLY screen (D23, D47). Disarmed: one large status line from Betaflight and
+-- the preflight checks (pack, link, GPS, logging), each with a coloured
+-- marker, the value in plain text and, where it helps, a thin gauge. Armed:
+-- three large tiles (V/cell, armed time, LQ) with a gauge and the lowest
+-- value so far, a row of smaller ones (signal margin, current and mAh, TX
+-- power) and the pack's voltage trace. Both layouts are built when FLY opens
+-- and arming only switches which one is visible.
 
 local K = ...
 local C = K.C
@@ -12,6 +14,11 @@ local W = K.W
 local ROWS = { "pack", "link", "gps", "log" }
 local ROW_KEYS = { pack = "PACK", link = "LINK", gps = "GPS", log = "LOG" }
 local GPS_SATS_OK = 8                  -- Betaflight's GPS rescue default
+local GPS_SATS_FULL = 16               -- a full satellite gauge
+local GAUGE_X, GAUGE_W, GAUGE_H = 352, 108, 6
+local TILE_W = 152
+local BAR_W, BAR_H = 132, 5            -- gauges in the large tiles
+local TR_X, TR_Y, TR_W, TR_H = 96, 195, 362, 24   -- voltage trace
 
 local function isArmed(ctx)
   local pk = ctx.app.session.pk
@@ -25,30 +32,49 @@ local function buildPre()
   }
   for i, key in ipairs(ROWS) do
     local y = 70 + (i - 1) * 39
-    pre[#pre + 1] = K.rect("r_" .. key, 8, y, W - 16, 35, C.panel)
-    pre[#pre + 1] = K.label("k_" .. key, 18, y + 9, 64, 20, ROW_KEYS[key], C.dim, SMLSIZE)
-    pre[#pre + 1] = K.label("c_" .. key, 86, y + 6, W - 104, 26, "")
+    pre[#pre + 1] = K.panel("r_" .. key, 8, y, W - 16, 35)
+    pre[#pre + 1] = K.rect("m_" .. key, 14, y + 9, 3, 17, C.line)
+    pre[#pre + 1] = K.label("k_" .. key, 26, y + 9, 56, 20, ROW_KEYS[key], C.dim, SMLSIZE)
+    pre[#pre + 1] = K.label("c_" .. key, 86, y + 6, (key == "log") and 240 or 262, 26, "")
+    if key == "log" then
+      pre[#pre + 1] = K.label("last", 326, y + 9, 134, 20, "", C.dim, SMLSIZE, RIGHT)
+    else
+      K.gauge(pre, "g_" .. key, GAUGE_X, y + 15, GAUGE_W, GAUGE_H)
+    end
   end
   return pre
 end
 
-local function buildLive()
+local function buildLive(ctx)
   local live = {}
   local tiles = { { "v", "V / CELL" }, { "t", "ARMED" }, { "q", "LQ %" } }
   for i, t in ipairs(tiles) do
     local x = 8 + (i - 1) * 156
-    live[#live + 1] = K.rect(nil, x, 4, 152, 124, C.panel)
+    live[#live + 1] = K.panel(nil, x, 4, TILE_W, 124)
     live[#live + 1] = K.label(nil, x + 10, 8, 132, 18, t[2], C.dim, SMLSIZE)
-    live[#live + 1] = K.label("t_" .. t[1], x + 2, 34, 148, 80, "", C.text, XXLSIZE, CENTER)
+    live[#live + 1] = K.label("t_" .. t[1], x + 2, 26, 148, 72, "", C.text, XXLSIZE, CENTER)
+    live[#live + 1] = K.label("n_" .. t[1], x + 10, 107, 132, 18, "", C.dim, SMLSIZE)
+    if t[1] ~= "t" then K.gauge(live, "b_" .. t[1], x + 10, 99, BAR_W, BAR_H) end
   end
   local small = { { "m", "MARGIN" }, { "a", "CURRENT" }, { "p", "TX POWER" } }
   for i, t in ipairs(small) do
     local x = 8 + (i - 1) * 156
-    live[#live + 1] = K.rect(nil, x, 134, 152, 50, C.panel)
+    live[#live + 1] = K.panel(nil, x, 134, TILE_W, 50)
     live[#live + 1] = K.label(nil, x + 10, 137, 132, 16, t[2], C.dim, SMLSIZE)
     live[#live + 1] = K.label("s_" .. t[1], x + 10, 154, 136, 26, "")
   end
+  -- voltage trace; the link banner takes its place when needed
+  live[#live + 1] = K.panel("trBg", 8, 190, W - 16, 34)
+  live[#live + 1] = K.label("trK", 18, 199, 72, 18, "VOLTAGE", C.dim, SMLSIZE)
+  local tm = ctx.app.traceMod
+  if tm then
+    ctx.st.pts, ctx.st.rev = ctx.st.pts or tm.points(TR_X, K.TOP + TR_Y + TR_H), nil
+    live[#live + 1] = K.line("trace", ctx.st.pts, C.text, 2)
+    live[#live + 1] = K.rect("trDot", TR_X, TR_Y, 6, 6, K.ACCENT)
+    live[#live].rounded = 3
+  end
   live[#live + 1] = K.rect("bannerBg", 8, 190, W - 16, 34, C.crit)
+  live[#live].rounded = 4
   live[#live + 1] = K.label("banner", 8, 195, W - 16, 26, "", C.white, BOLD, CENTER)
   return live
 end
@@ -64,7 +90,7 @@ function S.build(ctx)
     st.preNames[#st.preNames + 1] = n.name
     t[#t + 1] = n
   end
-  for i, n in ipairs(buildLive()) do
+  for i, n in ipairs(buildLive(ctx)) do
     n.name = n.name or ("_l" .. i)
     st.liveNames[#st.liveNames + 1] = n.name
     t[#t + 1] = n
@@ -103,24 +129,27 @@ local function status(ctx)
   return "CONNECTED", C.text, "No arm signal: discover sensors in Model > Telemetry"
 end
 
+-- Each check returns its text, the colour of its marker and gauge, and how
+-- full the gauge is (nil: empty).
 local function packCheck(ctx)
   local s, snap = ctx.app.session, ctx.app.sensors.snap
   local pk = s.pk
-  if not s.linkUp or not pk then return "-", C.dim end
+  if not s.linkUp or not pk then return "-", C.line end
   if not snap.has.v then return "No voltage sensor", C.dim end
   local vc = s.vcell
   if not vc or not pk.cells then return "Measuring...", C.dim end
   local warn, crit = ctx.app.pack.thresholds(pk.cells, ctx.opts.CellWarn, ctx.opts.CellCrit)
   local txt = string.format("%dS   %.2f V/cell", pk.cells, vc)
-  if vc < crit then return txt .. "   low", C.crit end
-  if vc < warn then return txt .. "   low", C.warn end
-  if vc >= 4.10 then return txt .. "   full", C.ready end
-  return txt .. "   used", C.warn
+  local frac = K.cellFrac(vc, crit)
+  if vc < crit then return txt .. "   low", C.crit, frac end
+  if vc < warn then return txt .. "   low", C.warn, frac end
+  if vc >= 4.10 then return txt .. "   full", C.ready, frac end
+  return txt .. "   used", C.warn, frac
 end
 
 local function linkCheck(ctx)
   local s, snap = ctx.app.session, ctx.app.sensors.snap
-  if not s.linkUp then return "-", C.dim end
+  if not s.linkUp then return "-", C.line end
   local o = ctx.opts
   local parts = { "LQ " .. K.i0(snap.lq) .. " %" }
   if s.rate then parts[#parts + 1] = s.rate end
@@ -130,39 +159,74 @@ local function linkCheck(ctx)
     local mc = K.lowColor(s.margin, o.MarginWarn, o.MarginCrit, C.ready)
     if mc == C.crit or (mc == C.warn and col ~= C.crit) then col = mc end
   end
-  return table.concat(parts, "   "), col
+  return table.concat(parts, "   "), col, K.num(snap.lq) and snap.lq / 100 or nil
 end
 
 local function gpsCheck(ctx)
   local snap = ctx.app.sensors.snap
-  if not ctx.app.session.linkUp then return "-", C.dim end
+  if not ctx.app.session.linkUp then return "-", C.line end
   local n = snap.sats
   if not K.num(n) then return "No GPS data", C.dim end
-  if n >= GPS_SATS_OK then return K.i0(n) .. " satellites", C.ready end
-  return K.i0(n) .. " satellites (rescue needs " .. GPS_SATS_OK .. ")", C.warn
+  local frac = n / GPS_SATS_FULL
+  if n >= GPS_SATS_OK then return K.i0(n) .. " satellites", C.ready, frac end
+  return K.i0(n) .. " satellites (rescue needs " .. GPS_SATS_OK .. ")", C.warn, frac
 end
 
 local function logCheck(ctx)
   local st = ctx.app.store
   if st.err then return "SD card: " .. st.err, C.crit end
   local n = st.appended
-  return "OK   " .. n .. (n == 1 and " pack" or " packs") .. " logged since start-up", C.ready
+  return "OK   " .. n .. (n == 1 and " pack" or " packs") .. " since start-up", C.ready
+end
+
+-- The pack logged last, e.g. "last 5:01, 3.55 V" (lowest V/cell).
+local function lastPack(ctx)
+  local row = ctx.app.session.lastRow
+  if not row or ctx.app.store.err then return "" end
+  local st = ctx.st
+  if st.lastRow ~= row then
+    st.lastRow = row
+    local f = ctx.app.logreadMod.fields(row)
+    local vmin = tonumber(f[10])
+    st.lastText = "last " .. K.mmss(tonumber(f[6])) .. (vmin and string.format(", %.2f V", vmin) or "")
+  end
+  return st.lastText
 end
 
 local function updatePre(ctx, v)
   local txt, col, sub = status(ctx)
   K.text(v, "status", txt); K.color(v, "status", col)
   K.text(v, "sub", sub)
-  local hasGps = ctx.app.sensors.snap.has.gps ~= nil
   for _, key in ipairs(ROWS) do
-    local t, c
-    if key == "pack" then t, c = packCheck(ctx)
-    elseif key == "link" then t, c = linkCheck(ctx)
-    elseif key == "gps" then t, c = gpsCheck(ctx)
+    local t, c, frac
+    if key == "pack" then t, c, frac = packCheck(ctx)
+    elseif key == "link" then t, c, frac = linkCheck(ctx)
+    elseif key == "gps" then t, c, frac = gpsCheck(ctx)
     else t, c = logCheck(ctx) end
-    K.text(v, "c_" .. key, t); K.color(v, "c_" .. key, c)
+    K.text(v, "c_" .. key, t)
+    -- plain text unless something is wrong; the marker carries the state
+    K.color(v, "c_" .. key, (c == C.crit or c == C.warn) and c or (c == C.ready and C.text or C.dim))
+    K.color(v, "m_" .. key, c)
+    if key ~= "log" then K.fill(v, "g_" .. key, frac, GAUGE_W, GAUGE_H, c) end
   end
-  K.show(v, "r_gps", hasGps); K.show(v, "k_gps", hasGps); K.show(v, "c_gps", hasGps)
+  K.text(v, "last", lastPack(ctx))
+  local hasGps = ctx.app.sensors.snap.has.gps ~= nil
+  for _, p in ipairs({ "r_gps", "m_gps", "k_gps", "c_gps", "g_gps_bg" }) do K.show(v, p, hasGps) end
+  if not hasGps then K.show(v, "g_gps", false) end
+end
+
+local function updateTrace(ctx, v, crit, hidden)
+  local tr, st = ctx.app.trace, ctx.st
+  local on = tr ~= nil and tr.n > 1 and not hidden
+  K.show(v, "trace", on); K.show(v, "trDot", on)
+  K.show(v, "trBg", not hidden); K.show(v, "trK", not hidden)
+  if not on or st.rev == tr.rev then return end
+  st.rev = tr.rev
+  local px, py = tr.draw(st.pts, TR_X, K.TOP + TR_Y, TR_W, TR_H, crit, K.CELL_FULL)
+  local r = v.refs.trace
+  if r then r:set({ pts = st.pts }) end
+  r = v.refs.trDot
+  if r then r:set({ x = px - 3, y = py - 3 }) end
 end
 
 local function updateLive(ctx, v)
@@ -170,10 +234,22 @@ local function updateLive(ctx, v)
   local pk = s.pk
   local vc = s.vcell
   local warn, crit = ctx.app.pack.thresholds(pk and pk.cells, o.CellWarn, o.CellCrit)
-  K.text(v, "t_v", K.f2(vc)); K.color(v, "t_v", K.lowColor(vc, warn, crit))
+  local vcol = K.lowColor(vc, warn, crit)
+  K.text(v, "t_v", K.f2(vc)); K.color(v, "t_v", vcol)
+  K.fill(v, "b_v", K.cellFrac(vc, crit), BAR_W, BAR_H, vcol)
+  local vmin = pk and pk.vMin
+  K.text(v, "n_v", K.num(vmin) and ("lowest " .. K.f2(vmin)) or "")
+  K.color(v, "n_v", K.lowColor(vmin, warn, crit, C.dim))
   K.text(v, "t_t", K.mmss(s.armedS(ctx.now)))
+  local arms = pk and pk.arms or 0
+  K.text(v, "n_t", (snap.fm or "") .. ((arms > 1) and ("   arm " .. arms) or ""))
   local lq = s.linkUp and snap.lq or nil
-  K.text(v, "t_q", K.i0(lq)); K.color(v, "t_q", K.lowColor(lq, o.LQWarn, o.LQCrit))
+  local qcol = K.lowColor(lq, o.LQWarn, o.LQCrit)
+  K.text(v, "t_q", K.i0(lq)); K.color(v, "t_q", qcol)
+  K.fill(v, "b_q", lq and lq / 100, BAR_W, BAR_H, qcol)
+  local qmin = pk and pk.lqMin
+  K.text(v, "n_q", K.num(qmin) and ("lowest " .. K.i0(qmin)) or "")
+  K.color(v, "n_q", K.lowColor(qmin, o.LQWarn, o.LQCrit, C.dim))
   local m = s.linkUp and s.margin or nil
   K.text(v, "s_m", m and (K.i0(m) .. " dB") or "-")
   K.color(v, "s_m", K.lowColor(m, o.MarginWarn, o.MarginCrit))
@@ -185,6 +261,7 @@ local function updateLive(ctx, v)
   K.text(v, "s_p", K.num(snap.tpwr) and (K.i0(snap.tpwr) .. " mW") or "-")
   local lost = pk and pk.suspended and s.downSince
   if lost then K.text(v, "banner", string.format("LINK LOST  %d s", (ctx.now - s.downSince) // 100)) end
+  updateTrace(ctx, v, crit, lost)
   K.show(v, "bannerBg", lost); K.show(v, "banner", lost)
 end
 

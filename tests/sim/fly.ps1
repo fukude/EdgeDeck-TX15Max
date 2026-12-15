@@ -4,7 +4,7 @@
 #   powershell -File tests/sim/fly.ps1 -SimPid <pid> -Sd <sd folder> -Out <folder>
 #
 # Start from a fresh simulator.exe (Telemetry Simulator not yet opened in
-# that process): the script opens it with F4, picks the CRSF / ELRS provider
+# that process): the script opens it, picks the CRSF / ELRS provider
 # and ticks Battery Monitoring, GPS and Flight Controller. Those are toggles,
 # so a second run in the same process would untick them.
 # Click positions are for Windows display scaling 100 % and Companion 2.12.6.
@@ -13,17 +13,19 @@ param(
   [Parameter(Mandatory = $true)][int]$SimPid,
   [Parameter(Mandatory = $true)][string]$Sd,
   [Parameter(Mandatory = $true)][string]$Out,
-  [string]$Csv = (Join-Path $PSScriptRoot "flight_4s.csv"),
+  [string]$Csv = "",
   [int]$Seconds = 116
 )
 $tool = Join-Path $PSScriptRoot "simtool.ps1"
+if (-not $Csv) { $Csv = Join-Path $PSScriptRoot "flight_4s.csv" }
 $Csv = (Resolve-Path $Csv).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
 function Sim([string]$win) { $env:SIMWIN = $win }
 
-# 1. Telemetry Simulator (F4) and Debug Output (F6)
-Sim ""; & $tool key $SimPid 115 | Out-Null; Start-Sleep -Milliseconds 800
-& $tool key $SimPid 117 | Out-Null; Start-Sleep -Milliseconds 1000
+# 1. Telemetry Simulator and Debug Output, by their toolbar buttons (the F4 and
+#    F6 shortcuts need the window to have the focus)
+Sim ""; & $tool click $SimPid 20 100 | Out-Null; Start-Sleep -Milliseconds 1200
+& $tool click $SimPid 20 176 | Out-Null; Start-Sleep -Milliseconds 1200
 Sim "Telemetry Simulator"
 & $tool resize $SimPid 760 1400 | Out-Null; Start-Sleep -Milliseconds 500
 

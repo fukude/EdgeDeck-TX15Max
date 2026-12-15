@@ -88,7 +88,11 @@ local function buildScreen(wgt, app, interactive, now)
     K.rect(nil, 0, 0, W, H, C.bg),
     -- EdgeTX's menu button covers the top-left corner until full screen
     K.label("model", K.CORNER_W + 8, 9, 220, 26, "", C.text, BOLD),
-    K.label("tx", 282, 13, 104, 20, "", C.dim, SMLSIZE, RIGHT),
+    -- the radio's own battery: a small battery symbol and its voltage
+    K.label("tx", 336, 13, 48, 20, "", C.dim, SMLSIZE, RIGHT),
+    K.rect("txBox", 322, 16, 26, 12, C.dim, false),
+    K.rect("txNub", 348, 20, 2, 4, C.dim),
+    K.rect("txFill", 324, 18, 2, 8, C.dim),
     K.label("clock", 392, 9, 80, 26, "", C.text, 0, RIGHT),
     K.rect(nil, 0, K.HEAD_H - 1, W, 1, C.line),
     K.rect(nil, 0, K.BOTTOM, W, 1, C.line),
@@ -96,7 +100,7 @@ local function buildScreen(wgt, app, interactive, now)
   -- the screen, in content coordinates (0, 0 = just below the header)
   local content = wgt.screens[wgt.tab].build(context(wgt, app, now))
   for _, node in ipairs(content) do
-    node.y = node.y + K.TOP
+    if node.y then node.y = node.y + K.TOP end      -- lines have points instead
     tree[#tree + 1] = node
   end
   if interactive then
@@ -130,7 +134,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Header and tabs
 -- ---------------------------------------------------------------------------
-local battWarn
+local battWarn, battMin, battMax
 
 local function updateHeader(wgt, app)
   local v = wgt.view
@@ -140,9 +144,15 @@ local function updateHeader(wgt, app)
     if battWarn == nil then
       local g = getGeneralSettings and getGeneralSettings()
       battWarn = (g and tonumber(g.battWarn)) or 0
+      battMin = (g and tonumber(g.battMin)) or 7.0
+      battMax = (g and tonumber(g.battMax)) or 8.4
+      if battMax <= battMin then battMin, battMax = 7.0, 8.4 end
+      if battMax > 8.4 and battMin < 8.4 then battMax = 8.4 end   -- 2S LiPo: full
     end
-    K.text(v, "tx", fmt("TX %.1f V", tx))
-    K.color(v, "tx", (tx < battWarn) and C.warn or C.dim)
+    K.text(v, "tx", fmt("%.1f V", tx))
+    local col = (tx < battWarn) and C.warn or C.dim
+    K.color(v, "tx", col); K.color(v, "txBox", col); K.color(v, "txNub", col)
+    K.fill(v, "txFill", (tx - battMin) / (battMax - battMin), 22, 2, col)
   end
   local d = getDateTime()
   K.text(v, "clock", fmt("%02d:%02d", d.hour, d.min))

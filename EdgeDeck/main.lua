@@ -64,6 +64,8 @@ local function newApp()
   ok, err = pcall(function()
     a.logreadMod = loadModule("core/logread")
     a.kit = loadModule("ui/kit")
+    a.traceMod = loadModule("ui/trace")
+    a.trace = a.traceMod.new()
     a.shell = loadModule("ui/shell", a.kit)
     a.screens = {
       fly = loadModule("ui/fly", a.kit), bat = loadModule("ui/bat", a.kit),
@@ -126,6 +128,13 @@ local function tick()
     app.ticks = app.ticks + 1
   end)
   if not ok then app.fatal = tostring(err) end
+  -- The voltage trace is only for the screens: an error drops the trace.
+  if ok and app.trace then
+    local s = app.session
+    local pk = s.pk
+    ok = pcall(app.trace.push, pk, s.vcell, pk ~= nil and pk.armed and not pk.suspended, now)
+    if not ok then app.trace = nil end
+  end
 end
 
 -- ---------------------------------------------------------------------------

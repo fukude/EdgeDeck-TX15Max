@@ -17,8 +17,8 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
 - **Built: the logging core and the four screens.** Telemetry, arm detection,
   one log row per battery pack, recovery after the radio is switched off
   mid-pack, and the FLY, BAT, LOG and GPS screens, pack numbers and notes
-  included. It passes 58 tests on a desktop rig that simulates the TX15 and
-  EdgeTX's processing limit; the busiest call uses about a quarter of it.
+  included. It passes 60 tests on a desktop rig that simulates the TX15 and
+  EdgeTX's processing limit; the busiest call uses under 40 % of it.
 - **Not built yet:** alerts (vibration, tones, the mute control).
 - **Run in the EdgeTX simulator; starts on a real TX15 Max (2026-12-15), but no
   flight has been logged on the radio yet.** In EdgeTX 2.12.6's TX15

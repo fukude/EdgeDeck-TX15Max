@@ -41,7 +41,10 @@ $PAGE_NEXT = 695, 562
 $RTN = 118, 616
 $ENTER = "695,634"
 
-$env:SIMWIN = ""; & $tool key $SimPid 117 | Out-Null; Start-Sleep -Milliseconds 800   # F6: Debug Output
+$env:SIMWIN = ""
+if (-not ((& $tool list $SimPid) -match "Debug Output")) {      # its toolbar button
+  & $tool click $SimPid 20 176 | Out-Null; Start-Sleep -Milliseconds 800
+}
 Shot "01_view"
 $env:SIMWIN = ""; & $tool hold $SimPid $ENTER 1500 | Out-Null; Start-Sleep -Milliseconds 1000
 Shot "02_fly"                                     # full screen

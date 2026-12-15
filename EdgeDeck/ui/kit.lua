@@ -48,6 +48,50 @@ function M.rect(name, x, y, w, h, color, filled)
            color = color or M.C.panel, filled = filled ~= false }
 end
 
+-- A line through `pts` ({x, y} pairs, at least two). Unlike everything else
+-- its points are positions on the whole screen. Lines never take touches.
+function M.line(name, pts, color, thickness)
+  return { type = "line", name = name, pts = pts, color = color or M.C.line,
+           thickness = thickness or 1, rounded = true }
+end
+
+-- ---------------------------------------------------------------------------
+-- Small parts shared by the screens (D47)
+-- ---------------------------------------------------------------------------
+-- A panel with slightly rounded corners.
+function M.panel(name, x, y, w, h)
+  local n = M.rect(name, x, y, w, h, M.C.panel)
+  n.rounded = 4
+  return n
+end
+
+-- A thin gauge: a track and a fill, both named after `name`.
+function M.gauge(t, name, x, y, w, h)
+  local track = M.rect(name .. "_bg", x, y, w, h, M.C.line)
+  local fill = M.rect(name, x, y, h, h, M.C.dim)
+  track.rounded, fill.rounded = h // 2, h // 2
+  t[#t + 1] = track
+  t[#t + 1] = fill
+end
+
+-- Fill a gauge to `frac` (0 to 1, nil = empty). `w` and `h` as built.
+function M.fill(v, name, frac, w, h, color)
+  local on = M.num(frac)
+  M.show(v, name, on)
+  if not on then return end
+  if frac < 0 then frac = 0 elseif frac > 1 then frac = 1 end
+  M.prop(v, name, "w", math.floor(h + frac * (w - h) + 0.5))
+  M.color(v, name, color)
+end
+
+-- How full a cell is between critical and full, for gauges and the trace.
+-- Not a battery percentage: voltage sags under load.
+M.CELL_FULL = 4.20
+function M.cellFrac(vc, crit)
+  if not M.num(vc) then return nil end
+  return (vc - crit) / (M.CELL_FULL - crit)
+end
+
 -- No boxes (containers), no nested builds: see ui/shell.lua. Screens give
 -- positions relative to the content area (0, 0 is just below the header);
 -- the shell moves them into place.
