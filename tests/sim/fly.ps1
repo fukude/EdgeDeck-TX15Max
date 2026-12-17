@@ -24,7 +24,7 @@ function Sim([string]$win) { $env:SIMWIN = $win }
 
 # 1. Telemetry Simulator and Debug Output, by their toolbar buttons (the F4 and
 #    F6 shortcuts need the window to have the focus)
-Sim ""; & $tool click $SimPid 20 100 | Out-Null; Start-Sleep -Milliseconds 1200
+Sim "Radio Simulator"; & $tool click $SimPid 20 100 | Out-Null; Start-Sleep -Milliseconds 1200
 & $tool click $SimPid 20 176 | Out-Null; Start-Sleep -Milliseconds 1200
 Sim "Telemetry Simulator"
 & $tool resize $SimPid 760 1400 | Out-Null; Start-Sleep -Milliseconds 500
@@ -56,7 +56,7 @@ foreach ($p in $plan) {
   if ($p[0] -ge $Seconds) { break }
   $wait = ($t0.AddSeconds($p[0]) - (Get-Date)).TotalMilliseconds
   if ($wait -gt 0) { Start-Sleep -Milliseconds ([int]$wait) }
-  Sim ""; & $tool capture $SimPid "$Out\$($p[1]).png" | Out-Null
+  Sim "Radio Simulator"; & $tool capture $SimPid "$Out\$($p[1]).png" | Out-Null
   $snap = "$Out\$($p[1])_logs"; New-Item -ItemType Directory -Force $snap | Out-Null
   Copy-Item "$Sd\LOGS\EdgeDeck\*" $snap -ErrorAction SilentlyContinue
   "{0,5:N1}s {1}" -f ((Get-Date) - $t0).TotalSeconds, $p[1] | Out-File -Append "$Out\run.log"

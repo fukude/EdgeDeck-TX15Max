@@ -14,18 +14,19 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
 ## Status: in development, not ready to use
 
 - The design is settled: [docs/DECISIONS.md](docs/DECISIONS.md).
-- **Built: the logging core and the four screens.** Telemetry, arm detection,
-  one log row per battery pack, recovery after the radio is switched off
-  mid-pack, and the FLY, BAT, LOG and GPS screens, pack numbers and notes
-  included. It passes 60 tests on a desktop rig that simulates the TX15 and
-  EdgeTX's processing limit; the busiest call uses under 40 % of it.
-- **Not built yet:** alerts (vibration, tones, the mute control).
+- **Built: the logging core, the four screens and the alerts.** Telemetry, arm
+  detection, one log row per battery pack, recovery after the radio is switched
+  off mid-pack, the FLY, BAT, LOG and GPS screens, pack numbers and notes, and
+  alerts for a low pack and a weak link. It passes 79 tests on a desktop rig
+  that simulates the TX15 and EdgeTX's processing limit; the busiest call uses
+  about 40 % of it.
 - **Run in the EdgeTX simulator; starts on a real TX15 Max (2026-12-15), but no
   flight has been logged on the radio yet.** In EdgeTX 2.12.6's TX15
   simulator (the real firmware on a PC) it logged a replayed 4S flight with
   the same values as the rig, recovered a pack after a simulated power cut,
-  and all four screens worked with keys and taps
+  and all four screens and the alerts worked with keys and taps
   ([results](docs/TESTING.md#what-the-simulator-showed-2026-12-15-the-four-screens)).
+  The simulator neither vibrates nor proves how loud a tone is in the field.
   Don't install it on a radio you fly with yet.
 - Upstream's original code is kept in `tests/upstream/` only to document its
   bugs: on a simulated TX15 its first disarm after power-on can silently delete
@@ -35,8 +36,7 @@ Based on [EdgeDeck](https://github.com/ehpankaj/EdgeDeck) by
 
 ## What it does
 
-Everything below is decided. The logging and the screens are built (not yet
-on a radio); the alerts are not.
+Everything below is built. None of it has been proven in flight yet.
 
 ### Screens
 
@@ -62,6 +62,7 @@ flight:
 | ![FLY with the link lost](docs/screens/fly_linklost.png) | ![BAT](docs/screens/bat.png) |
 | ![LOG](docs/screens/log.png) | ![One pack in LOG](docs/screens/log_detail.png) |
 | ![GPS](docs/screens/gps.png) | ![Not full screen](docs/screens/view_mode.png) |
+| ![A warning](docs/screens/alert_warning.png) | ![A critical alert](docs/screens/alert_critical.png) |
 
 The positions are made up by the simulator.
 
@@ -72,8 +73,11 @@ The positions are made up by the simulator.
   included.
 - Link quality, and signal margin: how far the signal is above the receiver's
   limit at the current packet rate.
-- Vibration plus short tones; spoken numbers optional. One easy control mutes
-  alarms or switches them to visual-only, for example for night flying.
+- Only while armed. Warnings repeat every 15 s, critical alerts every 5 s.
+- Vibration plus short tones, different for pack and link; spoken numbers
+  optional. Tap the word in the header to change between SOUND, VIBRATE and
+  VISUAL (screen only), or put it on a switch. Tap an alert's banner to quiet it
+  for 30 s.
 - EdgeTX keeps doing its own telemetry-lost and radio-battery alarms.
 
 ### Logs

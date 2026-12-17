@@ -3,8 +3,9 @@
 -- marker, the value in plain text and, where it helps, a thin gauge. Armed:
 -- three large tiles (V/cell, armed time, LQ) with a gauge and the lowest
 -- value so far, a row of smaller ones (signal margin, current and mAh, TX
--- power) and the pack's voltage trace. Both layouts are built when FLY opens
--- and arming only switches which one is visible.
+-- power) and the pack's voltage trace. An alert takes the trace's place as a
+-- banner (tap: quiet for 30 s), a lost link takes the place of both. Both
+-- layouts are built when FLY opens and arming only switches which is visible.
 
 local K = ...
 local C = K.C
@@ -76,6 +77,9 @@ local function buildLive(ctx)
   live[#live + 1] = K.rect("bannerBg", 8, 190, W - 16, 34, C.crit)
   live[#live].rounded = 4
   live[#live + 1] = K.label("banner", 8, 195, W - 16, 26, "", C.white, BOLD, CENTER)
+  local st = ctx.st
+  live[#live + 1] = K.button("alert", 8, 186, W - 16, 41, "", function() st.pending = "snooze" end,
+                             { color = C.warn, textColor = C.black, font = BOLD })
   return live
 end
 
@@ -229,6 +233,27 @@ local function updateTrace(ctx, v, crit, hidden)
   if r then r:set({ x = px - 3, y = py - 3 }) end
 end
 
+local ALERT_TEXT = {
+  volt = { "PACK LOW   %.2f V/cell", "LAND NOW   %.2f V/cell" },
+  lq = { "LINK WEAK   LQ %.0f %%", "LINK CRITICAL   LQ %.0f %%" },
+  margin = { "SIGNAL WEAK   %.0f dB left", "SIGNAL CRITICAL   %.0f dB left" },
+}
+
+-- The alert banner: amber for a warning, flashing red when critical.
+local function updateAlert(ctx, v, lost)
+  local al = ctx.app.alerts
+  local top = al and al.top
+  local on = top ~= nil and top.value ~= nil and not lost
+  K.show(v, "alert", on)
+  if not on then return false end
+  K.text(v, "alert", string.format(ALERT_TEXT[top.key][top.level], top.value))
+  local crit = top.level > 1
+  local dark = crit and (ctx.now // 40) % 2 == 1
+  K.color(v, "alert", crit and (dark and C.critDark or C.crit) or C.warn)
+  K.prop(v, "alert", "textColor", crit and C.white or C.black)
+  return true
+end
+
 local function updateLive(ctx, v)
   local s, snap, o = ctx.app.session, ctx.app.sensors.snap, ctx.opts
   local pk = s.pk
@@ -261,7 +286,7 @@ local function updateLive(ctx, v)
   K.text(v, "s_p", K.num(snap.tpwr) and (K.i0(snap.tpwr) .. " mW") or "-")
   local lost = pk and pk.suspended and s.downSince
   if lost then K.text(v, "banner", string.format("LINK LOST  %d s", (ctx.now - s.downSince) // 100)) end
-  updateTrace(ctx, v, crit, lost)
+  updateTrace(ctx, v, crit, updateAlert(ctx, v, lost) or lost)
   K.show(v, "bannerBg", lost); K.show(v, "banner", lost)
 end
 
@@ -274,6 +299,11 @@ function S.update(ctx)
     for _, name in ipairs(st.liveNames) do K.show(v, name, armed) end
   end
   if armed then updateLive(ctx, v) else updatePre(ctx, v) end
+  return false
+end
+
+function S.action(ctx, kind)
+  if kind == "snooze" and ctx.app.alerts then ctx.app.alerts.snooze(ctx.now) end
   return false
 end
 

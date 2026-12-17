@@ -1,13 +1,12 @@
 # EdgeDeck TX15 Max: architecture
 
-**Status: core and screens built (2026-12-15).** Sensors, arm detection, pack
-sessions, the log file and crash recovery are in `EdgeDeck/core/`; the four
-screens FLY, BAT, LOG and GPS are in `EdgeDeck/ui/`. Both pass the rig's
+**Status: core, screens and alerts built (2026-12-17).** Sensors, arm detection,
+pack sessions, the log file, crash recovery and alerts are in `EdgeDeck/core/`;
+the four screens FLY, BAT, LOG and GPS are in `EdgeDeck/ui/`. All pass the rig's
 scenario tests and have run in the EdgeTX 2.12.6 TX15 simulator (real
 firmware: a whole flight, a power-cut recovery, every screen by touch and
 keys; results in [`TESTING.md`](TESTING.md)). It starts on a real TX15 Max
-(2026-12-15); no flight has been logged there yet. Alerts
-are next. Upstream's code is
+(2026-12-15); no flight has been logged there yet. Upstream's code is
 frozen in `tests/upstream/EdgeDeck/` for the bug report, and its own
 technical notes are in [`upstream/README_technical.md`](upstream/README_technical.md).
 User-facing behaviour comes from [`DECISIONS.md`](DECISIONS.md) (decision IDs
@@ -127,12 +126,12 @@ marked ✓.
 | `core/gpsstore.lua` ✓ | Last known GPS position per model on the card (D26). |
 | `ui/kit.lua` ✓ | Layout constants, palette (D28), node constructors, change-only view helpers, number formatting. |
 | `ui/trace.lua` ✓ | Voltage trace of the current pack for FLY and BAT: at most 48 points, reused tables, called in its own `pcall` so it can never stop logging (D47). |
-| `ui/shell.lua` ✓ | Header (model, radio battery, clock), tab bar, building, input (PAGE keys, TELE, RTN, button actions), D27. |
-| `ui/fly.lua` ✓ | FLY (D23): disarmed status and preflight checks; armed tiles and the link-lost banner. |
+| `ui/shell.lua` ✓ | Header (model, alert mode, radio battery, clock), tab bar, building, input (PAGE keys, TELE, RTN, button actions), D27. |
+| `ui/fly.lua` ✓ | FLY (D23): disarmed status and preflight checks; armed tiles, the alert banner and the link-lost banner. |
 | `ui/bat.lua` ✓ | BAT (D24): this pack's numbers, pack number slider, note buttons, hold-to-confirm END PACK. |
 | `ui/log.lua` ✓ | LOG (D25): totals, four rows per page, this quad / all quads, detail view. |
 | `ui/gps.lua` ✓ | GPS (D26): satellites, altitude, speed, distance from home, last position, QR code. |
-| `alerts.lua` | Alert evaluation with hysteresis, repeat timing, mute and alert modes (D13), delivery through `playHaptic`/`playTone`/`playNumber`. |
+| `core/alerts.lua` ✓ | Alerts for pack voltage, LQ and signal margin: levels with hold time and hysteresis, repeat timing, the three modes, snoozing (D13, D22, D49), delivery through `playHaptic`/`playTone`/`playNumber`. Called in its own `pcall`: a fault stops only the alerts, and the header then says NO ALERTS. |
 
 Upstream's Lua QR generator (`qrgen.lua`) is gone: the GPS screen uses EdgeTX's
 own `lvgl.qrcode` (since 2.11.0), which is drawn in C and costs no Lua
@@ -157,6 +156,12 @@ instructions.
 - **Pack number and note** (BAT) go into the open pack and are saved with the
   next checkpoint, 3 s after the last change, so dragging the slider does not
   write the card at every step.
+- **Alert mode.** The word in the header (SOUND, VIBRATE, VISUAL) is a button.
+  On FLY an alert's banner takes the trace's place; on other screens the FLY
+  tab turns amber or red. EdgeTX uses the first touch on a dark screen only to
+  wake it, so an active alert keeps the screen lit
+  (`lcd.resetBacklightTimeout()`, as a key press does; a backlight the pilot
+  set to "off" stays off).
 - **END PACK** needs a long press and is refused while armed; a short press
   explains. It logs the open pack at once and starts a new one.
 
@@ -214,12 +219,31 @@ covered by a test in `tests/core_test.lua`.
   nothing in instructions; appending reads only the last 2 KB of
   `flights.csv`, whatever its size.
 
+## How the alerts behave
+
+Covered by `tests/alert_test.lua`.
+
+- **Only while armed with the link up.** The bench stays quiet, and a lost link
+  is EdgeTX's own alarm. Without an arm signal (no `FM`, no Arm switch, no
+  current sensor) there are no alerts, and FLY says so before arming.
+- **Levels.** The pack uses the 2 s average (D12) without further delay. LQ and
+  margin must stay bad for 0.8 s. A level ends after 3 s clearly better: 0.05
+  V/cell, 5 % LQ or 2 dB above its threshold.
+- **Rhythm.** A signal at critical level also counts for the warning level, so a
+  value moving between the two does not signal more often than the faster of
+  the two rhythms. LQ and margin share one voice; pack and link signals are at
+  least 2 s apart.
+- **Vibration units.** `playHaptic(length, pause)` counts the length in 10 ms and
+  the pause in 5 ms steps (`radio/src/haptic.h`); the EdgeTX documentation says
+  milliseconds. Vibrations and tones from a script ignore the radio's quiet
+  modes, so EdgeDeck's own mode is the switch for them.
+
 ## The tick
 
 Every `refresh()` or `background()` call:
 
 1. If 200 ms have passed since the last sample: read the sensor snapshot, update
-   link, pack and session state, the last GPS position, and (later) alerts.
+   link, pack and session state, the last GPS position, and the alerts.
    All timers use `getTime()` (10 ms ticks), never call counts (bug B3).
 2. In `refresh()` only: apply pending key, touch and button input; rebuild
    the screen if it changed; let the screen do its background work (the LOG
@@ -230,6 +254,7 @@ Every `refresh()` or `background()` call:
 
 | Path | Written | Content |
 | --- | --- | --- |
+| `/LOGS/EdgeDeck/alertmode.txt` | 2 s after the pilot changed the alert mode | One word: `sound`, `vibrate` or `visual`. Missing or damaged means `sound`. |
 | `/LOGS/EdgeDeck/flights.csv` | one append per finished pack | Header row, then one row per pack (D14). First column is the row format version. |
 | `/LOGS/EdgeDeck/current.csv` | at the first arm, every 60 s while armed, after each disarm, on link loss while armed, 3 s after a pack number or note change | The open pack's row so far. Appended to `flights.csv` at the next start if the radio was switched off before the pack ended. |
 | `/LOGS/EdgeDeck/current.tmp` | just before `current.csv` | The new checkpoint, written in full, then `current.csv` is deleted and this file renamed. A power cut always leaves one complete checkpoint; recovery prefers this file when it is complete. |

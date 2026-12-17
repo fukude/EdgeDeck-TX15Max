@@ -249,3 +249,15 @@ Betaflight telemetry through the ELRS receiver.
 - **D48 LED extras stay outside EdgeDeck**: the user wants no LED features in
   EdgeDeck, but asked for a throttle bar on the six buttons. It is a separate
   EdgeTX RGB script in `extras/`, installed only if wanted.
+- **D49 Alerts as built** (2026-12-17; D13, D22, D29 and D30 left these open, my
+  choices, open to change):
+  - Only while armed with the link up.
+  - Told apart without looking: the pack is a pair of falling tones, the link
+    short high pips; a warning is one long vibration, critical is three short
+    ones and twice the tones. LQ and signal margin share the link's signal.
+  - The mode is a word in the header (SOUND, VIBRATE, VISUAL), not an icon: D22's
+    names *Normal* and *Silent* say less about what they do.
+  - A snoozed alert speaks up again before its 30 s are over if it gets worse.
+  - An alert keeps the screen lit in every mode; on another screen it colours the
+    FLY tab.
+  - If the alerts fail, logging goes on and the header says NO ALERTS in red.

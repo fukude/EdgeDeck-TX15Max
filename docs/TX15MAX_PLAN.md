@@ -3,7 +3,7 @@
 Status 2026-12-15: research done, desktop test rig built, upstream bugs reproduced
 (§5), design settled (decisions D1–D43 in `DECISIONS.md`), logging core and the
 four screens built, rig-tested and run in the TX15 simulator (B1–B5 and B10 fixed
-there). Alerts are next. It starts on a real TX15 Max, not flown yet. Facts marked
+there); alerts built 2026-12-17. It starts on a real TX15 Max, not flown yet. Facts marked
 **[src]** were read from EdgeTX / ExpressLRS source code; **[web]** come from
 reviews and forum threads; **[est]** are estimates that must be measured (Phase 0)
 before acting on them.

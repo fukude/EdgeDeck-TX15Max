@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Run EdgeDeck's desktop tests with Lua 5.3 (the Lua version EdgeTX uses).
 #
-#   tests/run.sh                    run all tests (core_test, ui_test, thrbar_test)
+#   tests/run.sh                    run all tests (core, ui, alert, thrbar)
 #   tests/run.sh ui_test            run one suite
 #   tests/run.sh confirm_upstream   run tests/confirm_upstream.lua
 #   tests/run.sh replay <log.csv>   play a telemetry log through EdgeDeck (tests/replay.lua)
@@ -39,5 +39,6 @@ elif [ $# -gt 0 ]; then
 else
   "$LUA" tests/core_test.lua
   "$LUA" tests/ui_test.lua
+  "$LUA" tests/alert_test.lua
   "$LUA" tests/thrbar_test.lua
 fi

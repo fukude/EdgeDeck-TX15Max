@@ -2,7 +2,7 @@
 --
 -- This file loads the parts and connects them to EdgeTX:
 --   core/  logging: sensors, arm detection, one log row per battery pack,
---          crash recovery, last GPS position, reading the log back
+--          crash recovery, last GPS position, reading the log back, alerts
 --   ui/    the four screens FLY / BAT / LOG / GPS and the frame around them
 -- Design: docs/ARCHITECTURE.md. Decisions: docs/DECISIONS.md.
 --
@@ -12,7 +12,7 @@
 --   * every call stays far below EdgeTX's 20,200-instruction limit; work is
 --     paced by getTime(), never by how often EdgeTX calls the widget
 --   * an error stops EdgeDeck's own work once and shows it; it never retries
---     in a loop. A screen error never stops logging.
+--     in a loop. A screen or alert error never stops logging.
 
 local DIR = "/WIDGETS/EdgeDeck/"
 local TICK_CS = 20          -- sample telemetry every 200 ms
@@ -28,7 +28,7 @@ local options = {
   { "MarginWarn", VALUE, 10, 0, 40 },    -- dB above the receiver's limit
   { "MarginCrit", VALUE, 5, 0, 40 },     -- dB
   { "ArmSwitch",  SWITCH, 0 },           -- only for quads without FM sensor
-  { "ModeSwitch", SWITCH, 0 },           -- optional: cycles alert modes
+  { "ModeSwitch", SWITCH, 0 },           -- optional: next alert mode when switched on
   { "Voice",      BOOL, 0 },             -- speak numbers with alerts
   { "Accent",     COLOR, lcd.RGB(0x8E, 0x1B, 0x24) },
 }
@@ -60,7 +60,13 @@ local function newApp()
     a.gps = a.gpsMod.new(a.store.ensureDir, a.sessionMod.distance)
   end)
   if not ok then a.fatal = tostring(err); return a end
-  -- The screens load separately: if they fail, logging still runs.
+  -- Alerts and screens load separately: if they fail, logging still runs.
+  ok, err = pcall(function()
+    a.alertsMod = loadModule("core/alerts")
+    a.alerts = a.alertsMod.new({ pack = a.pack, dir = a.logstore.DIR, ensureDir = a.store.ensureDir })
+    a.alerts.load()
+  end)
+  if not ok then a.alerts, a.alertErr = nil, tostring(err) end
   ok, err = pcall(function()
     a.logreadMod = loadModule("core/logread")
     a.kit = loadModule("ui/kit")
@@ -93,6 +99,7 @@ local function attach(wgt, opts)
       app.home = nil
     end
     app.session.configure(opts)
+    app.opts = opts
   end)
   if not ok then app.fatal = tostring(err) end
 end
@@ -128,6 +135,11 @@ local function tick()
     app.ticks = app.ticks + 1
   end)
   if not ok then app.fatal = tostring(err) end
+  -- Alerts: an error stops only them, and the screens say so.
+  if ok and app.alerts then
+    local ok2, err2 = pcall(app.alerts.step, app.session, app.sensors.snap, app.opts or {}, now)
+    if not ok2 then app.alerts, app.alertErr = nil, tostring(err2) end
+  end
   -- The voltage trace is only for the screens: an error drops the trace.
   if ok and app.trace then
     local s = app.session

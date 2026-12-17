@@ -624,6 +624,8 @@ function M.new(opts)
                       -- widget option types (gui/colorlcd/mainview/widget.h)
                       VALUE = 0, SOURCE = 1, BOOL = 2, STRING = 3, TIMER = 5,
                       SWITCH = 6, COLOR = 7, SLIDER = 9, CHOICE = 10, FILE = 11,
+                      UNIT_VOLTS = 1, UNIT_PERCENT = 13, UNIT_DB = 17,
+                      PREC1 = 0x10, PREC2 = 0x20, PLAY_NOW = 0x10, PLAY_BACKGROUND = 0x20,
                       WHITE = 0xFFFFFF, BLACK = 0, RED = 0xFF0000, GREEN = 0x00FF00,
                       YELLOW = 0xFFFF00, GREY = 0x808080,
                       COLOR_THEME_PRIMARY1 = 0x100, COLOR_THEME_PRIMARY2 = 0x101,
@@ -641,6 +643,7 @@ function M.new(opts)
     drawText = function() end, drawRectangle = function() end,
     drawFilledRectangle = function() end, setColor = function() end,
     getLastRightPos = function() return 0 end,
+    resetBacklightTimeout = function() rt.backlightAt = clock.cs end,
   }
 
   env.getTime = function() return clock.cs end
@@ -689,10 +692,23 @@ function M.new(opts)
   local function record(kind) return function(...)
     rt.audio[#rt.audio + 1] = { t = clock.cs, kind = kind, args = table.pack(...) }
   end end
-  env.playTone = record("tone")
-  env.playNumber = record("number")
+  -- As luaL_checkinteger: whole numbers only. `need` arguments are required.
+  local function recordInts(kind, need)
+    local rec = record(kind)
+    return function(...)
+      local n = math.max(need, select("#", ...))
+      for i = 1, n do
+        if math.tointeger((select(i, ...))) == nil then
+          error(string.format("bad argument #%d to '%s' (%s)", i, kind, tostring((select(i, ...)))), 2)
+        end
+      end
+      rec(...)
+    end
+  end
+  env.playTone = recordInts("tone", 3)
+  env.playNumber = recordInts("number", 2)
   env.playFile = record("file")
-  env.playHaptic = record("haptic")
+  env.playHaptic = recordInts("haptic", 2)
   env.playDuration = record("duration")
   env.setRGBLedColor = record("led")
   env.applyRGBLedColors = record("ledApply")

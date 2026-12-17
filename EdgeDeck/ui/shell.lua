@@ -1,4 +1,4 @@
--- The frame around the four screens: header (model, radio battery, clock),
+-- The frame around the four screens: header (model, alert mode, radio battery, clock),
 -- the screen itself, the tab bar, and input.
 --
 -- Input (docs/ARCHITECTURE.md, "Screens and input"):
@@ -29,6 +29,7 @@ Sh.TITLES = { fly = "FLY", bat = "BAT", log = "LOG", gps = "GPS" }
 Sh.UI_CS = 20                 -- labels change at most 5 times a second
 
 local W, H = K.W, K.H
+local MODE_X, MODE_W = 242, 74         -- alert mode in the header
 local fmt = string.format
 
 -- Is the widget shown on the whole screen (App mode or full screen)?
@@ -87,7 +88,7 @@ local function buildScreen(wgt, app, interactive, now)
   local tree = {
     K.rect(nil, 0, 0, W, H, C.bg),
     -- EdgeTX's menu button covers the top-left corner until full screen
-    K.label("model", K.CORNER_W + 8, 9, 220, 26, "", C.text, BOLD),
+    K.label("model", K.CORNER_W + 8, 9, 180, 26, "", C.text, BOLD),
     -- the radio's own battery: a small battery symbol and its voltage
     K.label("tx", 336, 13, 48, 20, "", C.dim, SMLSIZE, RIGHT),
     K.rect("txBox", 322, 16, 26, 12, C.dim, false),
@@ -97,6 +98,14 @@ local function buildScreen(wgt, app, interactive, now)
     K.rect(nil, 0, K.HEAD_H - 1, W, 1, C.line),
     K.rect(nil, 0, K.BOTTOM, W, 1, C.line),
   }
+  -- the alert mode (D22): tap it for the next one
+  if interactive then
+    tree[#tree + 1] = K.button("mode", MODE_X, 0, MODE_W, K.HEAD_H - 2, "",
+                               function() wgt.pendingMode = true end,
+                               { color = C.bg, textColor = C.dim, font = SMLSIZE })
+  else
+    tree[#tree + 1] = K.label("mode", MODE_X, 13, MODE_W, 20, "", C.dim, SMLSIZE, CENTER)
+  end
   -- the screen, in content coordinates (0, 0 = just below the header)
   local content = wgt.screens[wgt.tab].build(context(wgt, app, now))
   for _, node in ipairs(content) do
@@ -136,9 +145,19 @@ end
 -- ---------------------------------------------------------------------------
 local battWarn, battMin, battMax
 
+-- The alert mode; anything but "sound" stands out a little, and alerts that
+-- stopped after an error are red.
+local function updateMode(wgt, app)
+  local v, al = wgt.view, app.alerts
+  K.text(v, "mode", al and app.alertsMod.LABELS[al.mode] or "NO ALERTS")
+  local col = not al and C.crit or (al.mode == "sound" and C.dim or C.text)
+  if wgt.layout == "fs" then K.prop(v, "mode", "textColor", col) else K.color(v, "mode", col) end
+end
+
 local function updateHeader(wgt, app)
   local v = wgt.view
   K.text(v, "model", app.session.model or "")
+  updateMode(wgt, app)
   local tx = getValue("tx-voltage")
   if type(tx) == "number" and tx > 0 then
     if battWarn == nil then
@@ -157,9 +176,12 @@ local function updateHeader(wgt, app)
   local d = getDateTime()
   K.text(v, "clock", fmt("%02d:%02d", d.hour, d.min))
   local gps = hasGps(app)
+  -- an alert while another screen is open: the FLY tab shows it
+  local top = app.alerts and app.alerts.top
   for _, key in ipairs(Sh.TABS) do
-    local name = "tab_" .. key
-    K.color(v, name, (key == wgt.tab) and K.ACCENT or C.panel)
+    local col = (key == wgt.tab) and K.ACCENT or C.panel
+    if key == "fly" and top and key ~= wgt.tab then col = (top.level > 1) and C.crit or C.warn end
+    K.color(v, "tab_" .. key, col)
   end
   K.prop(v, "tab_gps", "textColor", gps and C.text or C.dim)
   K.text(v, "where", Sh.TITLES[wgt.tab])
@@ -214,6 +236,11 @@ function Sh.refresh(wgt, app, event)
     local key = wgt.pendingTab
     wgt.pendingTab = nil
     Sh.switchTab(wgt, key)
+  end
+  if wgt.pendingMode then
+    wgt.pendingMode = nil
+    if app.alerts then app.alerts.cycle(now) end
+    wgt.uiAt = nil
   end
   local st = wgt.st[wgt.tab]
   if st and st.pending then

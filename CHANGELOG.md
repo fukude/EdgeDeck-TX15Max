@@ -6,12 +6,22 @@ upstream EdgeDeck at commit `c3ebdc0` (V0.1 plus TX16S MK3 support).
 
 ## [Unreleased]
 
-The TX15 Max rewrite is under way: the logging core and the four screens are
-built, rig-tested and have run in the EdgeTX 2.12.6 TX15 simulator; the alerts
-are not built yet. It starts on a real TX15 Max (2026-12-15); no flight has been
+The TX15 Max rewrite is complete in its first form: the logging core, the four
+screens and the alerts are built, rig-tested and have run in the EdgeTX 2.12.6
+TX15 simulator. It starts on a real TX15 Max (2026-12-15); no flight has been
 logged there yet.
 
 ### Added
+- Alerts (`EdgeDeck/core/alerts.lua`, D49): low pack, weak link and low signal
+  margin while armed, by vibration, tones and a banner on FLY. Warnings repeat
+  every 15 s, critical alerts every 5 s. Three modes (SOUND, VIBRATE, VISUAL),
+  changed by a tap in the header or with a switch and kept in
+  `/LOGS/EdgeDeck/alertmode.txt`; a tap on the banner quiets an alert for 30 s.
+  Optional spoken numbers. An active alert keeps the screen lit. A fault in the
+  alerts cannot stop logging.
+- `tests/alert_test.lua`: 19 tests. The rig now rejects fractional numbers in
+  `playTone`, `playHaptic` and `playNumber`, as EdgeTX does.
+- Setup guide: alerts, and replacing EdgeTX's system sounds.
 - `extras/SCRIPTS/RGBLED/thrbar.lua`: a throttle bar on the six buttons above the
   screen, as a separate EdgeTX RGB script (D48). EdgeDeck itself controls no LEDs.
 - A richer look that stays understated (D47): state markers and thin gauges

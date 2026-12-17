@@ -172,6 +172,24 @@ Captures are in [`screens/`](screens/).
   (the pack was never unplugged); FLY then showed "1 pack logged since
   start-up".
 
+### What the simulator showed (2026-12-17, the alerts)
+
+`fly.ps1` with a copy of `flight_4s.csv` whose pack sinks to 3.43 and then
+3.22 V/cell at the end:
+
+- **Banners.** LINK WEAK and LINK CRITICAL as the LQ fell to 41 %, PACK LOW and
+  LAND NOW at the end, the critical ones flashing; with BAT open, the FLY tab
+  turned red. The row in `flights.csv` was the same as without alerts, apart
+  from the lower voltages.
+- **Taps.** The banner snoozed, the header changed the mode and the mode was
+  saved. At first the first tap in flight did nothing: EdgeTX uses the first
+  touch on a dark screen only to wake it. The same darkness would have hidden
+  a VISUAL alert, so alerts now keep the screen lit.
+- **Not shown by the simulator:** vibration (it has none), and how tones sound.
+- **Which window.** With the Telemetry Simulator and Debug Output open, a
+  process's "main window" is not always the radio, and some of our clicks went
+  elsewhere. The scripts now name the "Radio Simulator" window.
+
 ## Running
 
 Windows (no Lua installed): put the prebuilt Lua 5.3.6 binaries from
@@ -184,9 +202,10 @@ Linux/macOS: install Lua 5.3 from your package manager (`lua5.3`).
 Then, from the repo root:
 
 ```sh
-tests/run.sh                    # default: core_test, then ui_test
+tests/run.sh                    # default: core_test, ui_test, alert_test, thrbar_test
 tests/run.sh core_test          # logging core: whole flights, scenario by scenario
 tests/run.sh ui_test            # the four screens: what they show, taps, cost
+tests/run.sh alert_test         # the alerts: when they signal, when they stay quiet
 tests/run.sh confirm_upstream   # reproduce the upstream bugs (report on stdout)
 tests/run.sh upstream_harness   # upstream's own contract tests, on its frozen code
 tests/run.sh replay <log.csv> [cells]   # a telemetry log through EdgeDeck, prints flights.csv
@@ -210,6 +229,11 @@ tests/run.sh replay <log.csv> [cells]   # a telemetry log through EdgeDeck, prin
   filter, detail view, a pack logged while it is open, damaged lines, an empty
   card, and a 5,000-row log read in the background; GPS's position, distance
   from home and QR code, and the last position kept across a restart.
+- **`alert_test`** checks when the alerts signal and when they must not: the
+  bench, short sags and LQ dips, values hovering around a threshold, repeat
+  times, the three modes and their file, snoozing, spoken numbers, a lost link,
+  EdgeDeck in the background, and that a fault in the alerts never stops
+  logging.
 - **`confirm_upstream`** and **`upstream_harness`** run upstream's widget,
   frozen in `tests/upstream/EdgeDeck/`, for the bug report in
   `docs/reports/upstream-baseline.md`.

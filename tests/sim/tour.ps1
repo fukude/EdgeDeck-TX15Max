@@ -21,7 +21,7 @@ $LCD_X, $LCD_Y = 168, 420
 $CAP_X, $CAP_Y = 176, 451
 
 function Shot([string]$name) {
-  $env:SIMWIN = ""; & $tool capture $SimPid "$Out\$name.png" | Out-Null
+  $env:SIMWIN = "Radio Simulator"; & $tool capture $SimPid "$Out\$name.png" | Out-Null
   $img = [System.Drawing.Bitmap]::FromFile("$Out\$name.png")
   $lcd = $img.Clone((New-Object System.Drawing.Rectangle $CAP_X, $CAP_Y, 480, 320), $img.PixelFormat)
   $lcd.Save("$Out\${name}_lcd.png", [System.Drawing.Imaging.ImageFormat]::Png)
@@ -29,24 +29,24 @@ function Shot([string]$name) {
 }
 # a tap on the radio screen, in screen coordinates (0..479, 0..319)
 function Tap([int]$x, [int]$y) {
-  $env:SIMWIN = ""; & $tool click $SimPid ($x + $LCD_X) ($y + $LCD_Y) | Out-Null
+  $env:SIMWIN = "Radio Simulator"; & $tool click $SimPid ($x + $LCD_X) ($y + $LCD_Y) | Out-Null
   Start-Sleep -Milliseconds 900
 }
 # a click on one of the simulator's radio buttons, in client coordinates
 function Key([int]$x, [int]$y) {
-  $env:SIMWIN = ""; & $tool click $SimPid $x $y | Out-Null
+  $env:SIMWIN = "Radio Simulator"; & $tool click $SimPid $x $y | Out-Null
   Start-Sleep -Milliseconds 900
 }
 $PAGE_NEXT = 695, 562
 $RTN = 118, 616
 $ENTER = "695,634"
 
-$env:SIMWIN = ""
+$env:SIMWIN = "Radio Simulator"
 if (-not ((& $tool list $SimPid) -match "Debug Output")) {      # its toolbar button
   & $tool click $SimPid 20 176 | Out-Null; Start-Sleep -Milliseconds 800
 }
 Shot "01_view"
-$env:SIMWIN = ""; & $tool hold $SimPid $ENTER 1500 | Out-Null; Start-Sleep -Milliseconds 1000
+$env:SIMWIN = "Radio Simulator"; & $tool hold $SimPid $ENTER 1500 | Out-Null; Start-Sleep -Milliseconds 1000
 Shot "02_fly"                                     # full screen
 Key @PAGE_NEXT; Shot "03_bat"
 Key @PAGE_NEXT; Start-Sleep -Milliseconds 500; Shot "04_log"

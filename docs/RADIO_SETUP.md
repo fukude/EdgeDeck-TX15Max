@@ -323,8 +323,7 @@ work this way. Not tried on our quads yet.
 ## 3. Putting EdgeDeck on the screen
 
 *EdgeDeck is in development: it has run in the EdgeTX 2.12.6 simulator and, since
-2026-12-15, starts on a real TX15 Max. No flight has been logged on the radio yet,
-and it has no alerts yet.*
+2026-12-15, starts on a real TX15 Max. No flight has been logged on the radio yet.*
 
 EdgeDeck is designed for the full 480×320 screen only.
 
@@ -351,8 +350,27 @@ form as it is. A duplicated model takes its settings along.
 | LQWarn / LQCrit | 80 / 50 | Link quality in % |
 | MarginWarn / MarginCrit | 10 / 5 | Signal margin in dB |
 | ArmSwitch | none | Only for a quad without the `FM` sensor |
-| ModeSwitch, Voice | none, off | For the alerts, which are not built yet |
+| ModeSwitch | none | Optional: each time this switch turns on, the alert mode moves on by one |
+| Voice | off | Also speak the number ("3.4 volts") in SOUND mode |
 | Accent | dark red | Highlight colour |
+
+**Alerts.** They work while armed, with the thresholds above; 0 switches a link
+alert off.
+
+| Alert | Tones | Banner |
+| --- | --- | --- |
+| Pack low | a falling pair | PACK LOW, then LAND NOW |
+| Link weak (LQ or signal margin) | short high pips | LINK / SIGNAL WEAK, then CRITICAL |
+
+A warning is one long vibration every 15 s, critical is three short ones every 5 s.
+Tap the word in the header to change the mode: **SOUND** (vibration and tones),
+**VIBRATE**, **VISUAL** (screen only). The mode is the same for all quads and stays
+after a restart. Tap a banner to quiet that alert for 30 s; it returns sooner if it
+gets worse. A lost link and the radio's own battery stay EdgeTX's alarms.
+
+Try them once on the bench, props off: with a pack below 4.3 V per cell set
+**CellWarn** to 430 (4.30 V), arm, and
+feel and hear the warning. Then set it back to 0.
 
 **Updating EdgeDeck.** Delete the `EdgeDeck` folder in `/WIDGETS/` and copy the
 new one there, so no old compiled files stay behind. Logs (`/LOGS/EdgeDeck/`) and
@@ -376,3 +394,27 @@ yet on the radio.
 
 The colour is in the script's `local R, G, B = 160, 0, 0` line. A second function
 for the stick rings (for example `red`) can run next to it.
+
+## 5. Extra: your own sounds
+
+EdgeTX plays its system sounds from `/SOUNDS/en/SYSTEM/` (`en` is the voice
+language). To replace one, keep a copy of the old file and put yours there under
+the same name. Format: WAV, 16 bit, mono, 32 kHz; with ffmpeg:
+
+```sh
+ffmpeg -i mysound.mp3 -ac 1 -ar 32000 -c:a pcm_s16le hello.wav
+```
+
+| File | Plays |
+| --- | --- |
+| `hello.wav` | at power-on |
+| `bye.wav` | at power-off |
+| `telemok.wav`, `telemko.wav` | telemetry back, telemetry lost |
+| `lowbatt.wav` | the radio's battery is low |
+| `thralert.wav`, `swalert.wav` | throttle or switch warning at start |
+
+Leave the last three rows as spoken words: in flight you need to know at once what
+they mean. Key beeps are not files; their length, pitch and volume are in **Radio
+Setup**. A sound with a short name in `/SOUNDS/en/` can also be played by a
+Special or Global Function (**Play Track**). Use only sounds you may use; this
+repo contains none.
