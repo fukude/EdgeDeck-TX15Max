@@ -211,7 +211,8 @@ Pocket on ExpressLRS 3.1 with no per-quad models, so every receiver runs 3.x.
 - **D46 Switches, same on every quad**: arm on **SD** (CH5; armed only with SD
   fully down, up and middle are disarmed). Flight modes on **SA** (CH6): up
   Horizon, middle Angle, down Air (acro with airmode). SA–SD are 3-position
-  switches; SE latches and SF is momentary.
+  switches; SE latches and SF is momentary. **SC** is on CH7 (AUX3), added
+  2026-12-17; its function is chosen per quad in Betaflight.
 
 ### Fleet (facts from the user, round 1)
 
