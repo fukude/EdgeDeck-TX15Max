@@ -249,7 +249,9 @@ Betaflight telemetry through the ELRS receiver.
     which EdgeDeck does not change.
 - **D48 LED extras stay outside EdgeDeck**: the user wants no LED features in
   EdgeDeck, but asked for a throttle bar on the six buttons. It is a separate
-  EdgeTX RGB script in `extras/`, installed only if wanted.
+  EdgeTX RGB script in `extras/`, installed only if wanted. The Meteor75 is the
+  first model to use it (2026-12-18), with `rings.lua` for the stick rings,
+  because EdgeTX's own colour scripts paint over the buttons.
 - **D49 Alerts as built** (2026-12-17; D13, D22, D29 and D30 left these open, my
   choices, open to change):
   - Only while armed with the link up.

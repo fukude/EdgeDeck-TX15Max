@@ -25,6 +25,9 @@ the alerts are still to be judged in flight.
 - Setup guide: SC on CH7 (AUX3), and why CH5 must read −100 while disarmed.
 - `extras/SCRIPTS/RGBLED/thrbar.lua`: a throttle bar on the six buttons above the
   screen, as a separate EdgeTX RGB script (D48). EdgeDeck itself controls no LEDs.
+- `extras/SCRIPTS/RGBLED/rings.lua`: red stick rings, white while SD is down,
+  without touching the buttons. The setup guide wrongly said that EdgeTX's `red`
+  script can run next to the throttle bar; it covers the bar.
 - A richer look that stays understated (D47): state markers and thin gauges
   instead of coloured text, the lowest V/cell and LQ and the flight mode while
   armed, and a voltage trace of the whole pack on FLY and BAT

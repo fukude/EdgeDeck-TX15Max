@@ -387,7 +387,7 @@ the settings (in the model) are kept.
 the six buttons above the screen with the throttle stick: three at 50 %, six at
 100 %, with the next one fading in. It is separate from EdgeDeck, which controls
 no LEDs, and it changes no channel. Checked in the EdgeTX 2.12.6 simulator, not
-yet on the radio.
+yet seen working on the radio.
 
 1. Copy `thrbar.lua` to `/SCRIPTS/RGBLED/` on the radio.
 2. **MDL → Setup → Customizable Switches**: set the type of **SW1** to **SW6** to
@@ -397,8 +397,23 @@ yet on the radio.
 3. Long-press **SYS → Global Functions**, add one: trigger **ON**, function **RGB
    leds**, value **thrbar**, repeat **On**, enabled.
 
-The colour is in the script's `local R, G, B = 160, 0, 0` line. A second function
-for the stick rings (for example `red`) can run next to it.
+The colour is in the script's `local R, G, B = 160, 0, 0` line.
+
+**Do not run EdgeTX's `red`, `white` and similar scripts next to it.** They paint
+all 26 LEDs, the buttons included once these are set to **None**, and Global
+Functions run after a model's own functions, so they cover the bar. For coloured
+stick rings use [`rings.lua`](../extras/SCRIPTS/RGBLED/rings.lua) instead: red, and
+white while SD is down, on the 20 ring LEDs only.
+
+**For one model only** (as on our Meteor75), leave the Global Functions alone and
+set these in that model:
+
+1. **MDL → Setup → Enabled Features**: **Global functions** to **OFF**. This turns
+   off *every* global function for this model, so a later one (SD logs, for
+   example) has to be added to the model itself.
+2. **MDL → Special Functions**: trigger **ON**, **RGB leds**, **rings**, **On**, and a
+   second one with **thrbar**.
+3. The six buttons to **None**, as above.
 
 ## 5. Extra: your own sounds
 
